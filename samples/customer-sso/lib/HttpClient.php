@@ -45,8 +45,12 @@ final class HttpClient
         }
 
         $status = 0;
-        if (isset($http_response_header[0])
-            && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)
+        $responseHeaders = function_exists('http_get_last_response_headers')
+            ? http_get_last_response_headers()
+            : ($http_response_header ?? null);
+        if (is_array($responseHeaders)
+            && isset($responseHeaders[0])
+            && preg_match('/\s(\d{3})\s/', (string) $responseHeaders[0], $m)
         ) {
             $status = (int) $m[1];
         }
