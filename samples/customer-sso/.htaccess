@@ -1,0 +1,14 @@
+# Entry scripts only. Deny config, env, and libraries over HTTP.
+<IfModule mod_authz_core.c>
+    <FilesMatch "(?i)^(config\.php|\.env.*)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "(?i)^(config\.php|\.env.*)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+RedirectMatch 403 (?i)/lib(/|$)

@@ -18,3 +18,16 @@ Partner-facing docs and sample apps for Sysref v3 integrations.
 ## First sample
 
 See `samples/customer-sso/` and `docs/customer-sso.md`.
+
+## Agent response envelope (samples)
+
+```json
+{
+  "ok": true,
+  "step": "start",
+  "data": {},
+  "error": null
+}
+```
+
+Use `?format=json` or `Accept: application/json` on `start.php` to skip the browser redirect.
