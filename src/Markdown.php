@@ -34,9 +34,10 @@ final class Markdown
         foreach ($lines as $line) {
             if ($inCode) {
                 if (str_starts_with($line, '```')) {
-                    $html[] = '<pre><code'
-                        . ('' !== $codeLang ? ' class="language-' . self::esc($codeLang) . '"' : '')
-                        . '>' . self::esc(implode("\n", $codeBuf)) . '</code></pre>';
+                    $html[] = self::fencedHtml(
+                        lang: $codeLang,
+                        body: implode("\n", $codeBuf),
+                    );
                     $inCode = false;
                     $codeLang = '';
                     $codeBuf = [];
@@ -113,7 +114,7 @@ final class Markdown
         $closeLists();
         $closeTable();
         if ($inCode) {
-            $html[] = '<pre><code>' . self::esc(implode("\n", $codeBuf)) . '</code></pre>';
+            $html[] = self::fencedHtml(lang: $codeLang, body: implode("\n", $codeBuf));
         }
 
         return implode("\n", $html);
@@ -126,6 +127,20 @@ final class Markdown
         }
 
         return 'Doc';
+    }
+
+    /**
+     * Mermaid needs raw diagram text (quoted labels); other fences stay escaped.
+     */
+    private static function fencedHtml(string $lang, string $body): string
+    {
+        if ('mermaid' === strtolower($lang)) {
+            return '<pre class="mermaid">' . self::escMermaid($body) . '</pre>';
+        }
+
+        return '<pre><code'
+            . ('' !== $lang ? ' class="language-' . self::esc($lang) . '"' : '')
+            . '>' . self::esc($body) . '</code></pre>';
     }
 
     private static function inline(string $text): string
@@ -145,5 +160,11 @@ final class Markdown
     private static function esc(string $text): string
     {
         return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /** Keep Mermaid syntax intact; only block HTML tag breakout. */
+    private static function escMermaid(string $text): string
+    {
+        return str_replace(['</', '<!--'], ['&lt;/', '&lt;!--'], $text);
     }
 }

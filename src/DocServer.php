@@ -115,7 +115,10 @@ final class DocServer
             . ' · <a href="/docs/?format=json">json</a>'
             . ' · <a href="/docs/?format=md">md</a></nav>'
             . $body
-            . '</main></body></html>';
+            . '</main>'
+            . '<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>'
+            . '<script>mermaid.initialize({ startOnLoad: true, securityLevel: "loose" });</script>'
+            . '</body></html>';
         exit;
     }
 
