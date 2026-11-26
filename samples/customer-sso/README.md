@@ -11,7 +11,7 @@ Doc: `docs/customer-sso.md`
 | `start.php` | `start_url` | browser 302 to portal; or JSON when `?format=json` / `Accept: application/json` |
 | `callback.php` | `redirect_uri` | always JSON envelope after token + userinfo |
 
-`config.php` and `lib/` are denied by `.htaccess` (include-only).
+`config.php` and `lib/` are denied by `.htaccess` (include-only). Read-only source: `/samples/customer-sso/view`.
 
 ## Agent JSON envelope
 

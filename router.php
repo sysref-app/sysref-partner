@@ -6,7 +6,8 @@ declare(strict_types=1);
  * Router for `php -S 127.0.0.1:8090 router.php`.
  *
  * - Denies src/, storage/, .git, .env
- * - Runs /samples/.../*.php entry scripts in place
+ * - Sample source browser: /samples/{id}/view[/{rel}.php] (read-only; before lib deny)
+ * - Runs /samples/.../*.php entry scripts in place (not config.php / lib/)
  * - Serves /public/assets/* as static files
  * - Everything else -> public/index.php (docs)
  */
@@ -16,6 +17,20 @@ if (! is_string($uri) || '' === $uri) {
     $uri = '/';
 }
 $uri = rawurldecode($uri);
+
+$root = __DIR__;
+
+if (preg_match('#^/samples/([a-z0-9][a-z0-9_-]*)/view(?:/(.*))?$#i', $uri, $viewMatch)) {
+    require_once $root . '/src/SampleSourceServer.php';
+    $relFile = $viewMatch[2] ?? null;
+    if (is_string($relFile) && '' === $relFile) {
+        $relFile = null;
+    }
+    (new SampleSourceServer($root))->handle(
+        sampleId: $viewMatch[1],
+        relFile: is_string($relFile) ? $relFile : null,
+    );
+}
 
 if (preg_match('#^/(src|storage|\.git)(/|$)#i', $uri)
     || preg_match('#(^|/)\.env#i', $uri)
@@ -36,7 +51,6 @@ if (preg_match('#^/(src|storage|\.git)(/|$)#i', $uri)
     return true;
 }
 
-$root = __DIR__;
 $file = $root . $uri;
 
 if (preg_match('#^/samples/.+\.php$#', $uri) && is_file($file)) {

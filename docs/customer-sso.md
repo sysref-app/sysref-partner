@@ -1,7 +1,7 @@
 # Customer SSO (partner)
 
 Topic id: `customer-sso`  
-Sample: `samples/customer-sso/`
+Sample: `samples/customer-sso/` ([view](/samples/customer-sso/view))
 
 Sysref authenticates the Customer. The third-party app (relying party) always starts login, then receives a short-lived opaque access token and userinfo. Userinfo is not OIDC.
 

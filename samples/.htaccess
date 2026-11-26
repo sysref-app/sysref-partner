@@ -1,0 +1,8 @@
+# Pretty sample source URLs when Apache serves this tree.
+# Execution deny for lib/ and config.php stays in each sample's .htaccess.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^([a-zA-Z0-9][a-zA-Z0-9_-]*)/view/?$ view.php?sample=$1 [L,QSA]
+    RewriteRule ^([a-zA-Z0-9][a-zA-Z0-9_-]*)/view/(.+)$ view.php?sample=$1&file=$2 [L,QSA]
+</IfModule>

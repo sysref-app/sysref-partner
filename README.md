@@ -16,6 +16,7 @@ php -S 127.0.0.1:8090 router.php
 | `http://127.0.0.1:8090/docs/?format=json` | Same doc as agent JSON envelope |
 | `http://127.0.0.1:8090/docs/?format=md` | Raw Markdown |
 | `http://127.0.0.1:8090/docs/customer-sso` | Customer SSO guide |
+| `http://127.0.0.1:8090/samples/customer-sso/view` | SSO sample PHP source browser |
 | `http://127.0.0.1:8090/samples/customer-sso/start.php` | SSO sample `start_url` |
 
 ## Layout
@@ -23,7 +24,7 @@ php -S 127.0.0.1:8090 router.php
 | Path | Purpose |
 | --- | --- |
 | `docs/` | Partner guides (Markdown; agent-friendly headings and fixed key names) |
-| `samples/` | Runnable third-party samples |
+| `samples/` | Runnable third-party samples; `/samples/{id}/view` reads PHP as source |
 | `public/` | Front controller + static assets for the doc server |
 | `router.php` | `php -S` router (denies private trees; runs samples; docs via `public/`) |
 | `src/` | Shared PHP helpers (not web-reachable) |
