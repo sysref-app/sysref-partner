@@ -1,0 +1,27 @@
+# Deny direct HTTP access to env and hidden files at this tree root.
+# Sample PHP under samples/ remains reachable when this directory is the docroot
+# or is aliased; private trees add their own Deny rules.
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "(?i)^\.env">
+        Require all denied
+    </FilesMatch>
+    <FilesMatch "(?i)^\.">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule !mod_authz_core.c>
+    <FilesMatch "(?i)^\.env">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+    <FilesMatch "(?i)^\.">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+# Block path traversal into private trees when Apache maps this folder as docroot.
+RedirectMatch 403 (?i)^/(src|storage)(/|$)
+RedirectMatch 403 (?i)^/(\.git)(/|$)

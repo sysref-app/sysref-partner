@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+samples/*/.env
+samples/*/.env.*
+!samples/*/.env.example
+/storage/*
+!/storage/.gitkeep
+!/storage/.htaccess
+.DS_Store
+*.log
