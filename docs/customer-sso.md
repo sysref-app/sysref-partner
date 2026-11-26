@@ -1,8 +1,7 @@
 # Customer SSO (partner)
 
 Topic id: `customer-sso`  
-Sample: `samples/customer-sso/`  
-Platform contract (hosts): `docs/shared/customer-sso.md`
+Sample: `samples/customer-sso/`
 
 Sysref authenticates the Customer. The third-party app (relying party) always starts login, then receives a short-lived opaque access token and userinfo. Userinfo is not OIDC.
 
@@ -11,7 +10,7 @@ Sysref authenticates the Customer. The third-party app (relying party) always st
 | role | who |
 | --- | --- |
 | `rp` | third-party app (this sample) |
-| `portal` | Customer portal SPA |
+| `portal` | Customer portal |
 | `api` | Sysref API |
 
 ## Endpoints (API)
@@ -23,7 +22,7 @@ Base: `{SYSREF_API_BASE_URL}` (example `https://api.example.com/api`).
 | `token` | `POST` | `/oauth/customer-sso/token` | none (body has `client_secret`) |
 | `userinfo` | `GET` | `/oauth/customer-sso/userinfo` | `Authorization: Bearer {access_token}` |
 
-Authorize is **not** called by the RP with a browser form-post to the API. The portal calls authorize with the Customer JWT after login. The RP only:
+Authorize is **not** called by the RP with a browser form-post to the API. The portal calls authorize with the Customer session after login. The RP only:
 
 1. opens / is opened at `start_url`
 2. redirects the browser to the portal handoff URL with authorize params
@@ -42,7 +41,7 @@ Redirect the browser to `{CUSTOMER_PORTAL_SSO_URL}` with these query keys (all r
 | `code_challenge` | PKCE S256 challenge |
 | `code_challenge_method` | always `S256` |
 
-Portal must keep those params across login/register, then call authorize and navigate to the returned `redirect_url`.
+The portal keeps those params across login/register, then completes authorize and navigates to the returned `redirect_url`.
 
 ## Callback query (portal -> RP)
 
@@ -90,7 +89,7 @@ No refresh token. Reusing a used `code` fails and revokes the access token that 
 }
 ```
 
-`org_id` is the SSO client's org, not proof the Customer belongs to that org. Omit phone, address, nric, buyer-identity ids.
+`org_id` is the SSO client's organisation id, not proof the Customer belongs to that organisation. Phone, address, nric, and buyer-identity ids are not returned.
 
 ## Admin setup checklist (for the sample)
 
@@ -102,7 +101,7 @@ No refresh token. Reusing a used `code` fails and revokes the access token that 
 
 Loopback `http://127.0.0.1` / `http://localhost` redirect URIs are allowed; non-loopback must be `https`.
 
-## Out of scope (phase 1)
+## Not supported
 
 - OIDC discovery / JWKS / `id_token`
 - refresh token

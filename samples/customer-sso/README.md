@@ -1,6 +1,6 @@
 # Sample: Customer SSO RP
 
-Plain PHP relying party for Sysref Customer SSO. No Laravel. No Composer.
+Plain PHP relying party for Sysref Customer SSO. No framework. No Composer.
 
 Doc: `docs/customer-sso.md`
 

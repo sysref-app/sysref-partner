@@ -10,6 +10,6 @@ Agent-oriented index. Prefer this file for discovery; each topic doc uses stable
 
 ## Conventions
 
-- Behaviour truth for the platform lives in host `docs/shared` contracts. This repo describes the partner integration surface only.
+- Docs in this repo describe the partner integration surface only.
 - HTTP samples return JSON envelopes with keys: `ok`, `step`, `data`, `error` (see sample README).
-- Do not invent OIDC discovery, JWKS, `id_token`, or refresh tokens for Customer SSO phase 1.
+- Customer SSO does not use OIDC discovery, JWKS, `id_token`, or refresh tokens.

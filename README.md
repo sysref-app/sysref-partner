@@ -1,10 +1,8 @@
-# sysref-v3-partner
+# Sysref partner
 
-Partner-facing docs and sample apps for Sysref v3 integrations.
+Partner docs and sample apps for Sysref integrations.
 
-- Mounted in the API host as git submodule `partner/`.
-- Behaviour contracts stay in `sysref-v3-docs` (`docs/shared` on hosts). This repo is the handout + runnable RP samples.
-- Apache: root and private-tree `.htaccess` deny direct access to secrets and non-web trees. Serve only under `samples/` (and optional static docs) from a vhost docroot that points here or aliases into it.
+Apache: root and private-tree `.htaccess` deny direct access to secrets and non-web trees. Serve `samples/` (and optional static docs) from a vhost docroot or alias into this tree.
 
 ## Layout
 
