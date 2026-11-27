@@ -13,7 +13,6 @@ declare(strict_types=1);
  *   /samples/view.php?sample={id}
  *   /samples/view.php?sample={id}&file={rel}.php
  */
-
 $repoRoot = dirname(__DIR__);
 require_once $repoRoot . '/src/SampleSourceServer.php';
 
@@ -26,7 +25,7 @@ if (! is_string($relFile)) {
     $relFile = null;
 }
 
-(new SampleSourceServer($repoRoot))->handle(
+(new \SampleSourceServer($repoRoot))->handle(
     sampleId: $sampleId,
     relFile: $relFile,
 );

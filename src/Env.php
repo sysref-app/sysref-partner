@@ -65,7 +65,7 @@ final class Env
     {
         $value = self::get($key);
         if (null === $value || '' === $value) {
-            throw new RuntimeException('Missing required env key: ' . $key);
+            throw new \RuntimeException('Missing required env key: ' . $key);
         }
 
         return $value;

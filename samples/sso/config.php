@@ -7,7 +7,7 @@ require_once dirname(__DIR__, 2) . '/src/AgentResponse.php';
 require_once __DIR__ . '/lib/Pkce.php';
 require_once __DIR__ . '/lib/HttpClient.php';
 
-Env::load(__DIR__ . '/.env');
+\Env::load(__DIR__ . '/.env');
 
 /**
  * @return array{
@@ -27,21 +27,21 @@ function sso_config(): array
         return $config;
     }
 
-    $apiBase = rtrim(Env::require('SYSREF_API_BASE_URL'), '/');
-    $redirectUri = Env::require('SSO_REDIRECT_URI');
-    $startUrl = Env::get('SSO_START_URL');
+    $apiBase = rtrim(\Env::require('SYSREF_API_BASE_URL'), '/');
+    $redirectUri = \Env::require('SSO_REDIRECT_URI');
+    $startUrl = \Env::get('SSO_START_URL');
     if (null === $startUrl || '' === $startUrl) {
         $startUrl = sso_sample_url('start.php');
     }
 
     $config = [
-        'client_id' => Env::require('SSO_CLIENT_ID'),
-        'client_secret' => Env::require('SSO_CLIENT_SECRET'),
+        'client_id' => \Env::require('SSO_CLIENT_ID'),
+        'client_secret' => \Env::require('SSO_CLIENT_SECRET'),
         'redirect_uri' => $redirectUri,
         'start_url' => $startUrl,
         'api_base_url' => $apiBase,
-        'portal_sso_url' => Env::require('CUSTOMER_PORTAL_SSO_URL'),
-        'session_name' => Env::get('SSO_SESSION_NAME', 'sysref_partner_sso')
+        'portal_sso_url' => \Env::require('CUSTOMER_PORTAL_SSO_URL'),
+        'session_name' => \Env::get('SSO_SESSION_NAME', 'sysref_partner_sso')
             ?? 'sysref_partner_sso',
     ];
 

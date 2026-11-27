@@ -11,7 +11,6 @@ declare(strict_types=1);
  * - Serves /public/assets/* as static files
  * - Everything else -> public/index.php (docs)
  */
-
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 if (! is_string($uri) || '' === $uri) {
     $uri = '/';
@@ -26,7 +25,7 @@ if (preg_match('#^/samples/([a-z0-9][a-z0-9_-]*)/view(?:/(.*))?$#i', $uri, $view
     if (is_string($relFile) && '' === $relFile) {
         $relFile = null;
     }
-    (new SampleSourceServer($root))->handle(
+    (new \SampleSourceServer($root))->handle(
         sampleId: $viewMatch[1],
         relFile: is_string($relFile) ? $relFile : null,
     );
@@ -48,6 +47,7 @@ if (preg_match('#^/(src|storage|\.git)(/|$)#i', $uri)
             'message' => 'Path is not web-reachable',
         ],
     ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+
     return true;
 }
 
@@ -55,6 +55,7 @@ $file = $root . $uri;
 
 if (preg_match('#^/samples/.+\.php$#', $uri) && is_file($file)) {
     require $file;
+
     return true;
 }
 
@@ -63,4 +64,5 @@ if (preg_match('#^/public/assets/.+#', $uri) && is_file($file) && ! is_dir($file
 }
 
 require $root . '/public/index.php';
+
 return true;

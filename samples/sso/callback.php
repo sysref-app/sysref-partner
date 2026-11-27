@@ -20,8 +20,8 @@ $step = 'callback';
 
 try {
     $cfg = sso_config();
-} catch (Throwable $e) {
-    AgentResponse::fail(
+} catch (\Throwable $e) {
+    \AgentResponse::fail(
         step: $step,
         code: 'config_error',
         message: $e->getMessage(),
@@ -36,7 +36,7 @@ $state = $_GET['state'] ?? null;
 $session = $_SESSION['sso'] ?? null;
 
 if (! is_string($code) || '' === $code) {
-    AgentResponse::fail(
+    \AgentResponse::fail(
         step: $step,
         code: 'missing_code',
         message: 'Query key code is required',
@@ -45,7 +45,7 @@ if (! is_string($code) || '' === $code) {
 }
 
 if (! is_string($state) || '' === $state) {
-    AgentResponse::fail(
+    \AgentResponse::fail(
         step: $step,
         code: 'missing_state',
         message: 'Query key state is required',
@@ -56,7 +56,7 @@ if (! is_string($state) || '' === $state) {
 if (! is_array($session)
     || ! isset($session['state'], $session['code_verifier'], $session['redirect_uri'])
 ) {
-    AgentResponse::fail(
+    \AgentResponse::fail(
         step: $step,
         code: 'missing_session',
         message: 'No start session; open start_url first in this browser',
@@ -65,7 +65,7 @@ if (! is_array($session)
 }
 
 if (! hash_equals((string) $session['state'], $state)) {
-    AgentResponse::fail(
+    \AgentResponse::fail(
         step: $step,
         code: 'state_mismatch',
         message: 'state does not match RP session',
@@ -77,7 +77,7 @@ $tokenUrl = $cfg['api_base_url'] . '/oauth/sso/token';
 $userinfoUrl = $cfg['api_base_url'] . '/oauth/sso/userinfo';
 
 try {
-    $tokenRes = HttpClient::request(
+    $tokenRes = \HttpClient::request(
         method: 'POST',
         url: $tokenUrl,
         headers: [
@@ -92,8 +92,8 @@ try {
             'redirect_uri' => $session['redirect_uri'],
         ],
     );
-} catch (Throwable $e) {
-    AgentResponse::fail(
+} catch (\Throwable $e) {
+    \AgentResponse::fail(
         step: $step,
         code: 'token_request_failed',
         message: $e->getMessage(),
@@ -105,7 +105,7 @@ $tokenJson = is_array($tokenRes['json']) ? $tokenRes['json'] : null;
 $accessToken = is_array($tokenJson) ? ($tokenJson['access_token'] ?? null) : null;
 
 if (200 !== $tokenRes['status'] || ! is_string($accessToken) || '' === $accessToken) {
-    AgentResponse::emit(
+    \AgentResponse::emit(
         ok: false,
         step: $step,
         data: [
@@ -123,7 +123,7 @@ if (200 !== $tokenRes['status'] || ! is_string($accessToken) || '' === $accessTo
 }
 
 try {
-    $userinfoRes = HttpClient::request(
+    $userinfoRes = \HttpClient::request(
         method: 'GET',
         url: $userinfoUrl,
         headers: [
@@ -131,8 +131,8 @@ try {
             'Authorization' => 'Bearer ' . $accessToken,
         ],
     );
-} catch (Throwable $e) {
-    AgentResponse::fail(
+} catch (\Throwable $e) {
+    \AgentResponse::fail(
         step: $step,
         code: 'userinfo_request_failed',
         message: $e->getMessage(),
@@ -142,7 +142,7 @@ try {
 
 $userinfoJson = is_array($userinfoRes['json']) ? $userinfoRes['json'] : null;
 if (200 !== $userinfoRes['status'] || null === $userinfoJson) {
-    AgentResponse::emit(
+    \AgentResponse::emit(
         ok: false,
         step: $step,
         data: [
@@ -162,7 +162,7 @@ if (200 !== $userinfoRes['status'] || null === $userinfoJson) {
 
 unset($_SESSION['sso']);
 
-AgentResponse::ok(
+\AgentResponse::ok(
     step: $step,
     data: [
         'state_ok' => true,

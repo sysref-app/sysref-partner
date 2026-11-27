@@ -20,13 +20,12 @@ final class SampleSourceServer
 {
     public function __construct(
         private readonly string $repoRoot,
-    ) {
-    }
+    ) {}
 
     public function handle(?string $sampleId, ?string $relFile): never
     {
         if (null === $sampleId || '' === $sampleId) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'missing_sample',
                 message: 'sample id is required',
@@ -35,7 +34,7 @@ final class SampleSourceServer
         }
 
         if (! preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $sampleId)) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'invalid_sample_id',
                 message: 'Sample id must be alphanumeric, underscore, or hyphen',
@@ -47,7 +46,7 @@ final class SampleSourceServer
         $sampleRel = 'samples/' . $sampleId;
         $sampleRoot = $this->repoRoot . '/' . $sampleRel;
         if (! is_dir($sampleRoot)) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'sample_not_found',
                 message: 'No sample at ' . $sampleRel,
@@ -73,7 +72,7 @@ final class SampleSourceServer
             || str_contains($relFile, '..')
             || preg_match('#(^|/)\.env#i', $relFile)
         ) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'invalid_file',
                 message: 'file must be a .php path under the sample',
@@ -82,7 +81,7 @@ final class SampleSourceServer
         }
 
         if (! in_array($relFile, $files, true)) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'file_not_found',
                 message: 'No PHP file ' . $relFile . ' in ' . $sampleRel,
@@ -98,7 +97,7 @@ final class SampleSourceServer
             || ! is_file($realFile)
             || ! is_readable($realFile)
         ) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'file_not_found',
                 message: 'No readable PHP file at ' . $sampleRel . '/' . $relFile,
@@ -108,7 +107,7 @@ final class SampleSourceServer
 
         $source = file_get_contents($realFile);
         if (false === $source) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'file_read_failed',
                 message: 'Failed to read ' . $sampleRel . '/' . $relFile,
@@ -132,15 +131,15 @@ final class SampleSourceServer
     private function listPhpFiles(string $sampleRoot): array
     {
         $files = [];
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator(
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(
                 $sampleRoot,
-                FilesystemIterator::SKIP_DOTS,
+                \FilesystemIterator::SKIP_DOTS,
             ),
         );
 
         foreach ($iterator as $item) {
-            if (! $item instanceof SplFileInfo || ! $item->isFile()) {
+            if (! $item instanceof \SplFileInfo || ! $item->isFile()) {
                 continue;
             }
             $name = $item->getFilename();
@@ -174,7 +173,7 @@ final class SampleSourceServer
         string $format,
     ): never {
         if ('json' === $format) {
-            AgentResponse::ok(
+            \AgentResponse::ok(
                 step: 'sample_source',
                 data: [
                     'sample' => $sampleId,
@@ -223,7 +222,7 @@ final class SampleSourceServer
         string $format,
     ): never {
         if ('json' === $format) {
-            AgentResponse::ok(
+            \AgentResponse::ok(
                 step: 'sample_source',
                 data: [
                     'sample' => $sampleId,
@@ -297,7 +296,7 @@ final class SampleSourceServer
             }
         }
 
-        if (AgentResponse::wantsJson()) {
+        if (\AgentResponse::wantsJson()) {
             return 'json';
         }
 

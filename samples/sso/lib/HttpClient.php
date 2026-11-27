@@ -41,7 +41,7 @@ final class HttpClient
 
         $raw = file_get_contents($url, false, stream_context_create($opts));
         if (false === $raw) {
-            throw new RuntimeException('HTTP request failed: ' . $url);
+            throw new \RuntimeException('HTTP request failed: ' . $url);
         }
 
         $status = 0;

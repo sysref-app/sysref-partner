@@ -19,8 +19,8 @@ $step = 'start';
 
 try {
     $cfg = sso_config();
-} catch (Throwable $e) {
-    AgentResponse::fail(
+} catch (\Throwable $e) {
+    \AgentResponse::fail(
         step: $step,
         code: 'config_error',
         message: $e->getMessage(),
@@ -30,7 +30,7 @@ try {
 
 sso_boot_session($cfg['session_name']);
 
-$pkce = Pkce::createS256();
+$pkce = \Pkce::createS256();
 $state = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
 
 $_SESSION['sso'] = [
@@ -64,8 +64,8 @@ $data = [
     'start_url' => $cfg['start_url'],
 ];
 
-if (AgentResponse::wantsJson()) {
-    AgentResponse::ok(step: $step, data: $data);
+if (\AgentResponse::wantsJson()) {
+    \AgentResponse::ok(step: $step, data: $data);
 }
 
 header('Location: ' . $portalHandoffUrl, true, 302);

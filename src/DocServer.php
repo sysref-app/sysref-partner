@@ -22,8 +22,7 @@ final class DocServer
 {
     public function __construct(
         private readonly string $repoRoot,
-    ) {
-    }
+    ) {}
 
     public function handle(string $requestPath): never
     {
@@ -34,7 +33,7 @@ final class DocServer
         }
 
         if (! str_starts_with($path, '/docs')) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'doc',
                 code: 'not_found',
                 message: 'Unknown path: ' . $path,
@@ -49,7 +48,7 @@ final class DocServer
         } else {
             $rest = preg_replace('/\.md$/i', '', $rest) ?? $rest;
             if (! preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $rest)) {
-                AgentResponse::fail(
+                \AgentResponse::fail(
                     step: 'doc',
                     code: 'invalid_doc_id',
                     message: 'Doc id must be alphanumeric, underscore, or hyphen',
@@ -62,7 +61,7 @@ final class DocServer
 
         $abs = $this->repoRoot . '/' . $rel;
         if (! is_file($abs) || ! is_readable($abs)) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'doc',
                 code: 'doc_not_found',
                 message: 'No doc at ' . $rel,
@@ -72,7 +71,7 @@ final class DocServer
 
         $markdown = file_get_contents($abs);
         if (false === $markdown) {
-            AgentResponse::fail(
+            \AgentResponse::fail(
                 step: 'doc',
                 code: 'doc_read_failed',
                 message: 'Failed to read ' . $rel,
@@ -80,18 +79,18 @@ final class DocServer
             );
         }
 
-        $title = Markdown::title($markdown);
+        $title = \Markdown::title($markdown);
         $format = $this->resolveFormat();
 
         if ('json' === $format) {
-            AgentResponse::ok(
+            \AgentResponse::ok(
                 step: 'doc',
                 data: [
                     'id' => $docId,
                     'path' => $rel,
                     'title' => $title,
                     'markdown' => $markdown,
-                    'html' => Markdown::toHtml($markdown),
+                    'html' => \Markdown::toHtml($markdown),
                 ],
             );
         }
@@ -103,7 +102,7 @@ final class DocServer
             exit;
         }
 
-        $body = Markdown::toHtml($markdown);
+        $body = \Markdown::toHtml($markdown);
         $safeTitle = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         header('Content-Type: text/html; charset=utf-8');
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
@@ -132,7 +131,7 @@ final class DocServer
             }
         }
 
-        if (AgentResponse::wantsJson()) {
+        if (\AgentResponse::wantsJson()) {
             return 'json';
         }
 
