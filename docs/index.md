@@ -1,16 +1,9 @@
-# Partner docs index
+# Partner docs
 
-Agent-oriented index. Prefer this file for discovery; each topic doc uses stable section ids and fixed field names.
-
-## Topics
-
-| id | path | summary |
+| topic id | doc | notes |
 | --- | --- | --- |
-| `customer-sso` | [customer-sso.md](./customer-sso.md) | Customer SSO relying-party login (PKCE S256 + client secret); sample under `samples/customer-sso/` ([view](/samples/customer-sso/view)) |
+| `sso` | [sso.md](./sso.md) | SSO relying-party login (PKCE S256 + client secret); phase 1 Customer subject; sample under `samples/sso/` ([view](/samples/sso/view)) |
 
-## Conventions
+## Notes
 
-- Docs in this repo describe the partner integration surface only.
-- Doc server: `?format=json` (envelope `step: doc`, keys `id` `path` `title` `markdown` `html`), `?format=md` (raw), default HTML.
-- HTTP samples return JSON envelopes with keys: `ok`, `step`, `data`, `error` (see sample README).
-- Customer SSO does not use OIDC discovery, JWKS, `id_token`, or refresh tokens.
+- SSO does not use OIDC discovery, JWKS, `id_token`, or refresh tokens.

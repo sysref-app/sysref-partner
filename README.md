@@ -15,9 +15,9 @@ php -S 127.0.0.1:8090 router.php
 | `http://127.0.0.1:8090/docs/` | Partner docs hub (HTML) |
 | `http://127.0.0.1:8090/docs/?format=json` | Same doc as agent JSON envelope |
 | `http://127.0.0.1:8090/docs/?format=md` | Raw Markdown |
-| `http://127.0.0.1:8090/docs/customer-sso` | Customer SSO guide |
-| `http://127.0.0.1:8090/samples/customer-sso/view` | SSO sample PHP source browser |
-| `http://127.0.0.1:8090/samples/customer-sso/start.php` | SSO sample `start_url` |
+| `http://127.0.0.1:8090/docs/sso` | SSO guide |
+| `http://127.0.0.1:8090/samples/sso/view` | SSO sample PHP source browser |
+| `http://127.0.0.1:8090/samples/sso/start.php` | SSO sample `start_url` |
 
 ## Layout
 
@@ -32,7 +32,7 @@ php -S 127.0.0.1:8090 router.php
 
 ## First sample
 
-See `samples/customer-sso/` and `docs/customer-sso.md`.
+See `samples/sso/` and `docs/sso.md`.
 
 ## Agent response envelope
 

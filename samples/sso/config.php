@@ -20,7 +20,7 @@ Env::load(__DIR__ . '/.env');
  *     session_name: string
  * }
  */
-function customer_sso_config(): array
+function sso_config(): array
 {
     static $config = null;
     if (null !== $config) {
@@ -31,7 +31,7 @@ function customer_sso_config(): array
     $redirectUri = Env::require('SSO_REDIRECT_URI');
     $startUrl = Env::get('SSO_START_URL');
     if (null === $startUrl || '' === $startUrl) {
-        $startUrl = customer_sso_sample_url('start.php');
+        $startUrl = sso_sample_url('start.php');
     }
 
     $config = [
@@ -41,14 +41,14 @@ function customer_sso_config(): array
         'start_url' => $startUrl,
         'api_base_url' => $apiBase,
         'portal_sso_url' => Env::require('CUSTOMER_PORTAL_SSO_URL'),
-        'session_name' => Env::get('SSO_SESSION_NAME', 'sysref_partner_customer_sso')
-            ?? 'sysref_partner_customer_sso',
+        'session_name' => Env::get('SSO_SESSION_NAME', 'sysref_partner_sso')
+            ?? 'sysref_partner_sso',
     ];
 
     return $config;
 }
 
-function customer_sso_sample_url(string $script): string
+function sso_sample_url(string $script): string
 {
     $https = (! empty($_SERVER['HTTPS']) && 'off' !== $_SERVER['HTTPS'])
         || (isset($_SERVER['SERVER_PORT']) && '443' === (string) $_SERVER['SERVER_PORT']);
@@ -60,7 +60,7 @@ function customer_sso_sample_url(string $script): string
     return $scheme . '://' . $host . $dir . '/' . ltrim($script, '/');
 }
 
-function customer_sso_boot_session(string $sessionName): void
+function sso_boot_session(string $sessionName): void
 {
     if (PHP_SESSION_ACTIVE === session_status()) {
         return;

@@ -1,8 +1,8 @@
-# Sample: Customer SSO RP
+# Sample: SSO RP
 
-Plain PHP relying party for Sysref Customer SSO. No framework. No Composer.
+Plain PHP relying party for Sysref SSO (phase 1: Customer login subject). No framework. No Composer.
 
-Doc: `docs/customer-sso.md`
+Doc: `docs/sso.md`
 
 ## Entry scripts (HTTP)
 
@@ -11,7 +11,7 @@ Doc: `docs/customer-sso.md`
 | `start.php` | `start_url` | browser 302 to portal; or JSON when `?format=json` / `Accept: application/json` |
 | `callback.php` | `redirect_uri` | always JSON envelope after token + userinfo |
 
-`config.php` and `lib/` are denied by `.htaccess` (include-only). Read-only source: `/samples/customer-sso/view`.
+`config.php` and `lib/` are denied by `.htaccess` (include-only). Read-only source: `/samples/sso/view`.
 
 ## Agent JSON envelope
 

@@ -18,7 +18,7 @@ require_once __DIR__ . '/config.php';
 $step = 'start';
 
 try {
-    $cfg = customer_sso_config();
+    $cfg = sso_config();
 } catch (Throwable $e) {
     AgentResponse::fail(
         step: $step,
@@ -28,12 +28,12 @@ try {
     );
 }
 
-customer_sso_boot_session($cfg['session_name']);
+sso_boot_session($cfg['session_name']);
 
 $pkce = Pkce::createS256();
 $state = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
 
-$_SESSION['customer_sso'] = [
+$_SESSION['sso'] = [
     'state' => $state,
     'code_verifier' => $pkce['verifier'],
     'redirect_uri' => $cfg['redirect_uri'],

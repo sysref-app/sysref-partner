@@ -1,9 +1,9 @@
-# Customer SSO (partner)
+# SSO (partner)
 
-Topic id: `customer-sso`  
-Sample: `samples/customer-sso/` ([view](/samples/customer-sso/view))
+Topic id: `sso`  
+Sample: `samples/sso/` ([view](/samples/sso/view))
 
-Sysref authenticates the Customer. The third-party app (relying party) always starts login, then receives a short-lived opaque access token and userinfo. Userinfo is not OIDC.
+Sysref authenticates the login subject (phase 1: Customer). The third-party app (relying party) always starts login, then receives a short-lived opaque access token and userinfo. Userinfo is not OIDC.
 
 ## Roles
 
@@ -19,8 +19,8 @@ Base: `{SYSREF_API_BASE_URL}` (example `https://api.example.com/api`).
 
 | step | method | path | auth |
 | --- | --- | --- | --- |
-| `token` | `POST` | `/oauth/customer-sso/token` | none (body has `client_secret`) |
-| `userinfo` | `GET` | `/oauth/customer-sso/userinfo` | `Authorization: Bearer {access_token}` |
+| `token` | `POST` | `/oauth/sso/token` | none (body has `client_secret`) |
+| `userinfo` | `GET` | `/oauth/sso/userinfo` | `Authorization: Bearer {access_token}` |
 
 Authorize is **not** called by the RP with a browser form-post to the API. The portal calls authorize with the Customer session after login. The RP only:
 
@@ -46,7 +46,7 @@ sequenceDiagram
 
     alt Portal tile all_customers list
         Browser->>Portal: Customer logged in clicks SSO link
-        Portal->>API: GET cs/v1/customer-sso-clients with JWT
+        Portal->>API: GET cs/v1/sso-clients with JWT
         API-->>Portal: enabled all_customers rows with start_url
         Portal->>Browser: navigate to start_url
         Note over Portal,Browser: no authorize, no code
@@ -67,12 +67,12 @@ sequenceDiagram
     Browser->>RP: land on redirect_uri
     RP->>RP: check state matches stored
 
-    RP->>API: POST oauth customer-sso token
+    RP->>API: POST oauth sso token
     API->>API: verify secret and PKCE mark code used issue opaque token 600s
     API-->>RP: access_token token_type expires_in
     Note over API,RP: reused code returns 400 and revokes prior token
 
-    RP->>API: GET oauth customer-sso userinfo Bearer
+    RP->>API: GET oauth sso userinfo Bearer
     API->>API: recheck client enabled customer not locked or deleted
     API-->>RP: sub email first_name last_name org_id
 ```
@@ -135,7 +135,7 @@ Landing on `redirect_uri`:
 
 ## Token request body
 
-`POST /oauth/customer-sso/token` JSON (or form) fields:
+`POST /oauth/sso/token` JSON (or form) fields:
 
 | key | value |
 | --- | --- |
@@ -150,7 +150,7 @@ No refresh token. Reusing a used `code` fails and revokes the access token that 
 
 ## Sample responses
 
-Portal list `GET cs/v1/customer-sso-clients` 200:
+Portal list `GET cs/v1/sso-clients` 200:
 
 ```json
 {
@@ -167,7 +167,7 @@ Portal list `GET cs/v1/customer-sso-clients` 200:
 }
 ```
 
-Authorize `POST cs/v1/customer-sso-clients/authorize` 200 (`redirect_uri` required):
+Authorize `POST cs/v1/sso-clients/authorize` 200 (`redirect_uri` required):
 
 Request body:
 
@@ -192,7 +192,7 @@ Response:
 }
 ```
 
-Token `POST /oauth/customer-sso/token` 200:
+Token `POST /oauth/sso/token` 200:
 
 ```json
 {
@@ -211,7 +211,7 @@ Token reuse of a used code 400 (and the first access token is revoked):
 }
 ```
 
-Userinfo `GET /oauth/customer-sso/userinfo` 200:
+Userinfo `GET /oauth/sso/userinfo` 200:
 
 ```json
 {
@@ -225,11 +225,11 @@ Userinfo `GET /oauth/customer-sso/userinfo` 200:
 
 `org_id` is the SSO client's organisation id, not proof the Customer belongs to that organisation. Phone, address, nric, and buyer-identity ids are not returned.
 
-Admin store `POST ad/v1/customer-sso-clients` 201 (secret once):
+Admin store `POST ad/v1/sso-clients` 201 (secret once):
 
 ```json
 {
-  "msg": "Customer SSO client created successfully",
+  "msg": "SSO client created successfully",
   "data": {
     "client": {
       "id": "9f3c2a10-1111-4222-8333-aaaaaaaaaaaa",
@@ -255,7 +255,7 @@ Admin store `POST ad/v1/customer-sso-clients` 201 (secret once):
 2. Set `redirect_uris` to include the sample callback URL (exact string).
 3. Set `start_url` to the sample start URL when using portal mode `all_customers`.
 4. Enable the client (`is_enabled`).
-5. Copy values into `samples/customer-sso/.env` from `.env.example`.
+5. Copy values into `samples/sso/.env` from `.env.example`.
 
 Loopback `http://127.0.0.1` / `http://localhost` redirect URIs are allowed; non-loopback must be `https`.
 
@@ -265,3 +265,4 @@ Loopback `http://127.0.0.1` / `http://localhost` redirect URIs are allowed; non-
 - refresh token
 - consent screen
 - tag-gated portal mode (`tagged`)
+- Admin as a login subject

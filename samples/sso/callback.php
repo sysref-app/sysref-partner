@@ -19,7 +19,7 @@ require_once __DIR__ . '/config.php';
 $step = 'callback';
 
 try {
-    $cfg = customer_sso_config();
+    $cfg = sso_config();
 } catch (Throwable $e) {
     AgentResponse::fail(
         step: $step,
@@ -29,11 +29,11 @@ try {
     );
 }
 
-customer_sso_boot_session($cfg['session_name']);
+sso_boot_session($cfg['session_name']);
 
 $code = $_GET['code'] ?? null;
 $state = $_GET['state'] ?? null;
-$session = $_SESSION['customer_sso'] ?? null;
+$session = $_SESSION['sso'] ?? null;
 
 if (! is_string($code) || '' === $code) {
     AgentResponse::fail(
@@ -73,8 +73,8 @@ if (! hash_equals((string) $session['state'], $state)) {
     );
 }
 
-$tokenUrl = $cfg['api_base_url'] . '/oauth/customer-sso/token';
-$userinfoUrl = $cfg['api_base_url'] . '/oauth/customer-sso/userinfo';
+$tokenUrl = $cfg['api_base_url'] . '/oauth/sso/token';
+$userinfoUrl = $cfg['api_base_url'] . '/oauth/sso/userinfo';
 
 try {
     $tokenRes = HttpClient::request(
@@ -160,7 +160,7 @@ if (200 !== $userinfoRes['status'] || null === $userinfoJson) {
     );
 }
 
-unset($_SESSION['customer_sso']);
+unset($_SESSION['sso']);
 
 AgentResponse::ok(
     step: $step,
