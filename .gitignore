@@ -9,3 +9,7 @@ samples/*/.env.*
 !/storage/.htaccess
 .DS_Store
 *.log
+/samples/*/storage/*
+!/samples/*/storage/.gitkeep
+!/samples/*/storage/.htaccess
+!samples/*/.env.admin.example

@@ -6,17 +6,54 @@ require_once dirname(__DIR__, 2) . '/src/Env.php';
 require_once dirname(__DIR__, 2) . '/src/AgentResponse.php';
 require_once __DIR__ . '/lib/Pkce.php';
 require_once __DIR__ . '/lib/HttpClient.php';
+require_once __DIR__ . '/lib/ClientStore.php';
 
 // Never echo PHP errors or stack traces to a browser; details go to error_log.
 ini_set('display_errors', '0');
 
 \Env::load(__DIR__ . '/.env');
+\Env::load(__DIR__ . '/.env.admin');
 
 /**
- * Loads and validates SSO client settings from env.
+ * Returns the shared SQLite client registry (created on first use).
+ */
+function sso_store(): \ClientStore
+{
+    static $store = null;
+    if (null === $store) {
+        $store = new \ClientStore(__DIR__ . '/storage/sso.sqlite');
+    }
+
+    return $store;
+}
+
+/**
+ * Returns the PHP session cookie name for the start/callback flow.
+ */
+function sso_session_name(): string
+{
+    $sessionName = \Env::get('SSO_SESSION_NAME', 'sysref_partner_sso') ?? 'sysref_partner_sso';
+    if (! preg_match('/^[A-Za-z0-9_]{1,64}$/', $sessionName)) {
+        throw new \RuntimeException('SSO_SESSION_NAME must be 1-64 chars of A-Z a-z 0-9 _');
+    }
+
+    return $sessionName;
+}
+
+/**
+ * Derives the sibling start.php URL of a redirect_uri (never the Host header).
+ */
+function sso_start_url(string $redirectUri): string
+{
+    return (string) preg_replace('#/[^/]*$#', '/start.php', (string) strtok($redirectUri, '?'));
+}
+
+/**
+ * Loads and validates the settings of one registered SSO client.
  *
+ * - Client row (client_id, secret, redirect_uri) comes from SQLite; manage it in admin.php.
+ * - api_base_url / portal_sso_url use the client override, else the env default.
  * - Every URL must be https, except http on a loopback host (local dev).
- * - start_url defaults to the sibling start.php of redirect_uri (never the Host header).
  *
  * @return array{
  *     client_id: string,
@@ -28,38 +65,26 @@ ini_set('display_errors', '0');
  *     session_name: string
  * }
  */
-function sso_config(): array
+function sso_config(string $clientId): array
 {
-    static $config = null;
-    if (null !== $config) {
-        return $config;
+    $row = sso_store()->findByClientId($clientId);
+    if (null === $row) {
+        throw new \RuntimeException('Unknown client_id');
     }
 
-    $apiBase = rtrim(sso_assert_url('SYSREF_API_BASE_URL', \Env::require('SYSREF_API_BASE_URL')), '/');
-    $redirectUri = sso_assert_url('SSO_REDIRECT_URI', \Env::require('SSO_REDIRECT_URI'));
-    $portalUrl = sso_assert_url('CUSTOMER_PORTAL_SSO_URL', \Env::require('CUSTOMER_PORTAL_SSO_URL'));
+    $apiBase = $row['api_base_url'] ?? \Env::require('SYSREF_API_BASE_URL');
+    $portalUrl = $row['portal_sso_url'] ?? \Env::require('CUSTOMER_PORTAL_SSO_URL');
+    $redirectUri = sso_assert_url('redirect_uri', (string) $row['redirect_uri']);
 
-    $startUrl = \Env::get('SSO_START_URL');
-    $startUrl = (null === $startUrl)
-        ? preg_replace('#/[^/]*$#', '/start.php', (string) strtok($redirectUri, '?'))
-        : sso_assert_url('SSO_START_URL', $startUrl);
-
-    $sessionName = \Env::get('SSO_SESSION_NAME', 'sysref_partner_sso') ?? 'sysref_partner_sso';
-    if (! preg_match('/^[A-Za-z0-9_]{1,64}$/', $sessionName)) {
-        throw new \RuntimeException('SSO_SESSION_NAME must be 1-64 chars of A-Z a-z 0-9 _');
-    }
-
-    $config = [
-        'client_id' => \Env::require('SSO_CLIENT_ID'),
-        'client_secret' => \Env::require('SSO_CLIENT_SECRET'),
+    return [
+        'client_id' => (string) $row['client_id'],
+        'client_secret' => (string) $row['client_secret'],
         'redirect_uri' => $redirectUri,
-        'start_url' => (string) $startUrl,
-        'api_base_url' => $apiBase,
-        'portal_sso_url' => $portalUrl,
-        'session_name' => $sessionName,
+        'start_url' => sso_start_url($redirectUri),
+        'api_base_url' => rtrim(sso_assert_url('api_base_url', (string) $apiBase), '/'),
+        'portal_sso_url' => sso_assert_url('portal_sso_url', (string) $portalUrl),
+        'session_name' => sso_session_name(),
     ];
-
-    return $config;
 }
 
 /**
@@ -124,7 +149,7 @@ function sso_fail_hidden(
     );
 }
 
-function sso_boot_session(string $sessionName): void
+function sso_boot_session(string $sessionName, bool $isSecureCookie = true): void
 {
     if (PHP_SESSION_ACTIVE === session_status()) {
         return;
@@ -133,7 +158,7 @@ function sso_boot_session(string $sessionName): void
     session_name($sessionName);
     session_start([
         'cookie_httponly' => true,
-        'cookie_secure' => true,
+        'cookie_secure' => $isSecureCookie,
         // Lax keeps the cookie on the top-level GET navigation from the portal.
         'cookie_samesite' => 'Lax',
         'use_strict_mode' => true,

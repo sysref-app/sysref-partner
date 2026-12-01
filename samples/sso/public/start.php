@@ -7,7 +7,8 @@ declare(strict_types=1);
  *
  * - Default (browser): 302 to Customer portal SSO handoff with PKCE + state.
  * - Agent: GET ?format=json or Accept: application/json -> envelope, no redirect.
- * - The redirect target comes only from config (never from request input).
+ * - Client is chosen by ?client={client_id} (registered in admin.php); no param lists clients.
+ * - The redirect target comes only from the stored client row (never from other request input).
  * - A fresh session id is issued per start; the PKCE verifier stays server-side.
  *
  * Envelope step: `start`
@@ -31,14 +32,52 @@ if ('GET' !== ($_SERVER['REQUEST_METHOD'] ?? 'GET')) {
     );
 }
 
+$clientId = $_GET['client'] ?? null;
+
+if (null === $clientId) {
+    try {
+        $clients = sso_store()->all();
+    } catch (\Throwable $e) {
+        sso_fail_hidden(
+            step: $step,
+            code: 'config_error',
+            message: 'SSO sample is not configured correctly; see server log',
+            httpStatus: 500,
+            e: $e,
+        );
+    }
+
+    if (\AgentResponse::wantsJson()) {
+        \AgentResponse::fail(
+            step: $step,
+            code: 'missing_client',
+            message: 'Query key client (client_id) is required',
+            httpStatus: 400,
+        );
+    }
+
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><meta charset="utf-8"><title>SSO sample</title><h1>Choose a client</h1><ul>';
+    foreach ($clients as $client) {
+        echo '<li><a href="?client=' . rawurlencode((string) $client['client_id']) . '">'
+            . htmlspecialchars((string) $client['label'], ENT_QUOTES) . '</a></li>';
+    }
+    echo '</ul>';
+    exit;
+}
+
 try {
-    $cfg = sso_config();
+    if (! is_string($clientId)) {
+        throw new \RuntimeException('client must be a string');
+    }
+
+    $cfg = sso_config($clientId);
 } catch (\Throwable $e) {
     sso_fail_hidden(
         step: $step,
-        code: 'config_error',
-        message: 'SSO sample is not configured correctly; see server log',
-        httpStatus: 500,
+        code: 'client_error',
+        message: 'Unknown client or SSO sample is not configured correctly; see server log',
+        httpStatus: 404,
         e: $e,
     );
 }

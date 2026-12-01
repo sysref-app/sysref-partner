@@ -10,17 +10,20 @@ Doc: `docs/sso.md`
 | --- | --- | --- |
 | `public/start.php` | yes | `start_url`: browser 302 to portal; or JSON when `?format=json` / `Accept: application/json` |
 | `public/callback.php` | yes | `redirect_uri`: always JSON envelope after token + userinfo |
+| `public/admin.php` | yes | password-protected add / delete of SSO clients (no edit) |
 | `config.php`, `lib/` | no | include-only |
-| `.env` | no | secrets (gitignored) |
+| `storage/sso.sqlite` | no | client registry (created on first use, gitignored) |
+| `.env`, `.env.admin` | no | defaults + admin password (gitignored) |
 
 Read-only source (dev router only): `/samples/sso/view`.
 
 ## Serve as a standalone RP
 
 1. Set the web server DocumentRoot to `samples/sso/public/` (nothing else is reachable). Serve over HTTPS.
-2. Copy `.env.example` to `.env` beside `config.php` (outside the docroot), `chmod 600`, fill in values.
-3. In admin, register the exact `SSO_REDIRECT_URI` (for example `https://rp.example.com/callback.php`), set `start_url` when using `all_customers`, enable the client.
-4. Open `start.php` in a browser. Use the same host for start and callback so the session cookie is sent.
+2. Copy `.env.example` to `.env` and `.env.admin.example` to `.env.admin` beside `config.php` (outside the docroot), `chmod 600`, fill in values. `SSO_ADMIN_PASSWORD` needs 12+ chars.
+3. Open `admin.php`, log in, and add a client: label, `client_id`, `client_secret`, exact `redirect_uri` (for example `https://rp.example.com/callback.php`); API base / portal URL are optional per-client overrides of `.env`. There is no edit: delete and re-add. Make `storage/` writable by the web user.
+4. In the Sysref admin, register the same `redirect_uri`, set `start_url` when using `all_customers`, enable the client.
+5. Open `start.php?client={client_id}` (the admin list has a start link per client). Without `client`, `start.php` lists clients. Use the same host for start and callback so the session cookie is sent.
 
 Local try-out:
 
@@ -29,10 +32,11 @@ cd partner/samples/sso/public
 php -S 127.0.0.1:8091
 ```
 
-Then set `SSO_REDIRECT_URI=http://127.0.0.1:8091/callback.php` and open `http://127.0.0.1:8091/start.php`. (`php -S` is for local use only; never expose it.)
+Then add a client with `redirect_uri` `http://127.0.0.1:8091/callback.php` in `http://127.0.0.1:8091/admin.php` and open its start link. (`php -S` is for local use only; never expose it.)
 
 ## Security behaviour
 
+- Admin: shared password (`hash_equals`), CSRF token on every POST, failed login delay, secrets never rendered back. client_secret is stored in plaintext in SQLite (it must be sent to the API); keep `storage/` out of the docroot.
 - Config: every URL must be https (http only for loopback); no embedded credentials; invalid config returns a generic error and logs detail server-side.
 - `start.php`: GET only; redirect target is config-only (no request input, no Host header); new session id, random `state`, PKCE S256; verifier stays in the server session.
 - `callback.php`: GET only; `state` format check + constant-time compare; start session is single-use and expires after 10 minutes; session id rotated on success.
@@ -78,4 +82,4 @@ Failure:
 
 Failure `data.raw` may add `token_msg` / `userinfo_msg` (API `msg`, max 200 chars).
 
-Error codes: `config_error`, `method_not_allowed`, `missing_code`, `missing_state`, `missing_session`, `state_mismatch`, `session_expired`, `token_request_failed`, `token_exchange_failed`, `userinfo_request_failed`, `userinfo_failed`.
+Error codes: `config_error`, `missing_client`, `client_error`, `method_not_allowed`, `missing_code`, `missing_state`, `missing_session`, `state_mismatch`, `session_expired`, `token_request_failed`, `token_exchange_failed`, `userinfo_request_failed`, `userinfo_failed`.

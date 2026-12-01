@@ -36,7 +36,7 @@ if ('GET' !== ($_SERVER['REQUEST_METHOD'] ?? 'GET')) {
 }
 
 try {
-    $cfg = sso_config();
+    $sessionName = sso_session_name();
 } catch (\Throwable $e) {
     sso_fail_hidden(
         step: $step,
@@ -47,7 +47,7 @@ try {
     );
 }
 
-sso_boot_session($cfg['session_name']);
+sso_boot_session($sessionName);
 
 $code = $_GET['code'] ?? null;
 $state = $_GET['state'] ?? null;
@@ -72,7 +72,13 @@ if (! is_string($state) || ! preg_match('/^[A-Za-z0-9_-]{1,128}$/', $state)) {
 }
 
 if (! is_array($session)
-    || ! isset($session['state'], $session['code_verifier'], $session['redirect_uri'], $session['created_at'])
+    || ! isset(
+        $session['state'],
+        $session['code_verifier'],
+        $session['redirect_uri'],
+        $session['client_id'],
+        $session['created_at'],
+    )
 ) {
     \AgentResponse::fail(
         step: $step,
@@ -100,6 +106,18 @@ if (time() - (int) $session['created_at'] > SSO_SESSION_TTL_SECONDS) {
         code: 'session_expired',
         message: 'Start session expired; open start_url again',
         httpStatus: 400,
+    );
+}
+
+try {
+    $cfg = sso_config((string) $session['client_id']);
+} catch (\Throwable $e) {
+    sso_fail_hidden(
+        step: $step,
+        code: 'config_error',
+        message: 'SSO sample is not configured correctly; see server log',
+        httpStatus: 500,
+        e: $e,
     );
 }
 
