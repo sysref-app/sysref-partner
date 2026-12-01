@@ -108,7 +108,7 @@ final class DocServer
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>' . $safeTitle . '</title>'
-            . '<link rel="stylesheet" href="/public/assets/style.css">'
+            . '<link rel="stylesheet" href="/assets/style.css">'
             . '</head><body><main class="doc">'
             . '<nav class="doc-nav"><a href="/docs/">Partner docs</a>'
             . ' · <a href="/docs/?format=json">json</a>'

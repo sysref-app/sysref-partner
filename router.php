@@ -3,13 +3,15 @@
 declare(strict_types=1);
 
 /**
- * Router for `php -S 127.0.0.1:8090 router.php`.
+ * Dev-only router for `php -S 127.0.0.1:8090 -t public router.php` (run from partner/).
  *
- * - Denies src/, storage/, .git, .env
+ * - Denies src/, storage/, .git, dotfiles, lib/, config.php, and any ".." segment
  * - Sample source browser: /samples/{id}/view[/{rel}.php] (read-only; before lib deny)
  * - Runs /samples/.../*.php entry scripts in place (not config.php / lib/)
- * - Serves /public/assets/* as static files
+ * - Serves /assets/* from public/ as static files
  * - Everything else -> public/index.php (docs)
+ *
+ * Production: do not use this file. Point the web server docroot at public/ (see README.md).
  */
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 if (! is_string($uri) || '' === $uri) {
@@ -31,11 +33,14 @@ if (preg_match('#^/samples/([a-z0-9][a-z0-9_-]*)/view(?:/(.*))?$#i', $uri, $view
     );
 }
 
-if (preg_match('#^/(src|storage|\.git)(/|$)#i', $uri)
-    || preg_match('#(^|/)\.env#i', $uri)
+$isForbidden = str_contains($uri, '..')
+    || str_contains($uri, "\0")
+    || preg_match('#^/(src|storage|\.git)(/|$)#i', $uri)
+    || preg_match('#(^|/)\.#', $uri)
     || preg_match('#/lib(/|$)#i', $uri)
-    || preg_match('#(^|/)config\.php$#i', $uri)
-) {
+    || preg_match('#(^|/)config\.php$#i', $uri);
+
+if ($isForbidden) {
     http_response_code(403);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
@@ -59,7 +64,7 @@ if (preg_match('#^/samples/.+\.php$#', $uri) && is_file($file)) {
     return true;
 }
 
-if (preg_match('#^/public/assets/.+#', $uri) && is_file($file) && ! is_dir($file)) {
+if (preg_match('#^/assets/.+#', $uri) && is_file($root . '/public' . $uri)) {
     return false;
 }
 

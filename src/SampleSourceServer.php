@@ -198,7 +198,7 @@ final class SampleSourceServer
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>' . $safeTitle . '</title>'
-            . '<link rel="stylesheet" href="/public/assets/style.css">'
+            . '<link rel="stylesheet" href="/assets/style.css">'
             . '</head><body><main class="doc">'
             . $this->navHtml(sampleId: $sampleId, relFile: null)
             . '<h1>' . $safeTitle . '</h1>'
@@ -243,7 +243,7 @@ final class SampleSourceServer
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>' . $safeTitle . '</title>'
-            . '<link rel="stylesheet" href="/public/assets/style.css">'
+            . '<link rel="stylesheet" href="/assets/style.css">'
             . '</head><body><main class="doc">'
             . $this->navHtml(sampleId: $sampleId, relFile: $relFile)
             . '<h1><code>' . $safeTitle . '</code></h1>'

@@ -2,12 +2,19 @@
 
 Partner docs and sample apps for Sysref integrations.
 
-Apache: root and private-tree `.htaccess` deny direct access to secrets and non-web trees. Serve `samples/` from a vhost that aliases this tree, or run the built-in PHP doc server below.
+## Production
 
-## Run (PHP built-in doc server)
+- Set the web server DocumentRoot to `partner/public/`. Only that folder is web-reachable.
+- Apache: enable `mod_rewrite` and `mod_headers`; `AllowOverride` must allow `FileInfo` and `Options` for `public/.htaccess`.
+- Do not expose `router.php` or `php -S`.
+- Samples (`/samples/*`) are not served by the production docroot.
+- PHP: `display_errors = Off`. Serve over HTTPS only.
+
+## Run (PHP built-in dev server)
 
 ```sh
-php -S 127.0.0.1:8090 router.php
+cd partner
+php -S 127.0.0.1:8090 -t public router.php
 ```
 
 | URL | Purpose |
@@ -25,8 +32,8 @@ php -S 127.0.0.1:8090 router.php
 | --- | --- |
 | `docs/` | Partner guides (Markdown; agent-friendly headings and fixed key names) |
 | `samples/` | Runnable third-party samples; `/samples/{id}/view` reads PHP as source |
-| `public/` | Front controller + static assets for the doc server |
-| `router.php` | `php -S` router (denies private trees; runs samples; docs via `public/`) |
+| `public/` | Production docroot: front controller (`index.php`) + `assets/` |
+| `router.php` | Dev-only `php -S` router (denies private trees; runs samples; docs via `public/`) |
 | `src/` | Shared PHP helpers (not web-reachable) |
 | `storage/` | Runtime only (not web-reachable; gitignored contents) |
 
