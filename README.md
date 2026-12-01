@@ -7,7 +7,7 @@ Partner docs and sample apps for Sysref integrations.
 - Set the web server DocumentRoot to `partner/public/`. Only that folder is web-reachable.
 - Apache: enable `mod_rewrite` and `mod_headers`; `AllowOverride` must allow `FileInfo` and `Options` for `public/.htaccess`.
 - Do not expose `router.php` or `php -S`.
-- Samples (`/samples/*`) are not served by the production docroot.
+- Samples (`/samples/*`) are not served by the production docroot. To host the SSO sample as a test RP, use its own docroot `samples/sso/public/` (see `samples/sso/README.md`).
 - PHP: `display_errors = Off`. Serve over HTTPS only.
 
 ## Run (PHP built-in dev server)

@@ -7,28 +7,44 @@ declare(strict_types=1);
  *
  * - Default (browser): 302 to Customer portal SSO handoff with PKCE + state.
  * - Agent: GET ?format=json or Accept: application/json -> envelope, no redirect.
+ * - The redirect target comes only from config (never from request input).
+ * - A fresh session id is issued per start; the PKCE verifier stays server-side.
  *
  * Envelope step: `start`
  * data keys: client_id, redirect_uri, state, code_challenge, code_challenge_method,
  *            portal_sso_url, portal_handoff_url, start_url
  */
 
-require_once __DIR__ . '/config.php';
+require_once dirname(__DIR__) . '/config.php';
 
 $step = 'start';
+
+sso_send_security_headers();
+
+if ('GET' !== ($_SERVER['REQUEST_METHOD'] ?? 'GET')) {
+    header('Allow: GET');
+    \AgentResponse::fail(
+        step: $step,
+        code: 'method_not_allowed',
+        message: 'Use GET',
+        httpStatus: 405,
+    );
+}
 
 try {
     $cfg = sso_config();
 } catch (\Throwable $e) {
-    \AgentResponse::fail(
+    sso_fail_hidden(
         step: $step,
         code: 'config_error',
-        message: $e->getMessage(),
+        message: 'SSO sample is not configured correctly; see server log',
         httpStatus: 500,
+        e: $e,
     );
 }
 
 sso_boot_session($cfg['session_name']);
+session_regenerate_id(true);
 
 $pkce = \Pkce::createS256();
 $state = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');

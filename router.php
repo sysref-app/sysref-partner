@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * - Denies src/, storage/, .git, dotfiles, lib/, config.php, and any ".." segment
  * - Sample source browser: /samples/{id}/view[/{rel}.php] (read-only; before lib deny)
- * - Runs /samples/.../*.php entry scripts in place (not config.php / lib/)
+ * - Runs /samples/{id}/{name}.php from samples/{id}/public/{name}.php (not config.php / lib/)
  * - Serves /assets/* from public/ as static files
  * - Everything else -> public/index.php (docs)
  *
@@ -56,12 +56,14 @@ if ($isForbidden) {
     return true;
 }
 
-$file = $root . $uri;
+// Entry scripts live in samples/{id}/public/; keep the short /samples/{id}/{name}.php URL.
+if (preg_match('#^/samples/([a-z0-9][a-z0-9_-]*)/([a-z0-9][a-z0-9_-]*)\.php$#i', $uri, $entryMatch)) {
+    $entryFile = $root . '/samples/' . $entryMatch[1] . '/public/' . $entryMatch[2] . '.php';
+    if (is_file($entryFile)) {
+        require $entryFile;
 
-if (preg_match('#^/samples/.+\.php$#', $uri) && is_file($file)) {
-    require $file;
-
-    return true;
+        return true;
+    }
 }
 
 if (preg_match('#^/assets/.+#', $uri) && is_file($root . '/public' . $uri)) {

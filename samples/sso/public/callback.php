@@ -5,27 +5,45 @@ declare(strict_types=1);
 /**
  * RP redirect_uri entry.
  *
- * Validates state, exchanges code for token, fetches userinfo.
- * Always returns the agent JSON envelope (step: `callback`).
+ * - Validates code/state shape, session freshness (10 min), and state (constant-time).
+ * - Burns the start session as soon as state matches, so a replayed callback fails.
+ * - Exchanges code for token, fetches userinfo, then rotates the session id.
+ * - Never returns the access token or the client secret.
+ * - Always returns the agent JSON envelope (step: `callback`).
  *
  * data keys on success:
- *   state_ok, token { access_token, token_type, expires_in },
+ *   state_ok, token { token_type, expires_in },
  *   userinfo { sub, email, first_name, last_name, org_id },
  *   raw { token_http_status, userinfo_http_status }
  */
 
-require_once __DIR__ . '/config.php';
+require_once dirname(__DIR__) . '/config.php';
+
+const SSO_SESSION_TTL_SECONDS = 600;
 
 $step = 'callback';
+
+sso_send_security_headers();
+
+if ('GET' !== ($_SERVER['REQUEST_METHOD'] ?? 'GET')) {
+    header('Allow: GET');
+    \AgentResponse::fail(
+        step: $step,
+        code: 'method_not_allowed',
+        message: 'Use GET',
+        httpStatus: 405,
+    );
+}
 
 try {
     $cfg = sso_config();
 } catch (\Throwable $e) {
-    \AgentResponse::fail(
+    sso_fail_hidden(
         step: $step,
         code: 'config_error',
-        message: $e->getMessage(),
+        message: 'SSO sample is not configured correctly; see server log',
         httpStatus: 500,
+        e: $e,
     );
 }
 
@@ -35,7 +53,7 @@ $code = $_GET['code'] ?? null;
 $state = $_GET['state'] ?? null;
 $session = $_SESSION['sso'] ?? null;
 
-if (! is_string($code) || '' === $code) {
+if (! is_string($code) || '' === $code || strlen($code) > 512) {
     \AgentResponse::fail(
         step: $step,
         code: 'missing_code',
@@ -44,7 +62,7 @@ if (! is_string($code) || '' === $code) {
     );
 }
 
-if (! is_string($state) || '' === $state) {
+if (! is_string($state) || ! preg_match('/^[A-Za-z0-9_-]{1,128}$/', $state)) {
     \AgentResponse::fail(
         step: $step,
         code: 'missing_state',
@@ -54,7 +72,7 @@ if (! is_string($state) || '' === $state) {
 }
 
 if (! is_array($session)
-    || ! isset($session['state'], $session['code_verifier'], $session['redirect_uri'])
+    || ! isset($session['state'], $session['code_verifier'], $session['redirect_uri'], $session['created_at'])
 ) {
     \AgentResponse::fail(
         step: $step,
@@ -69,6 +87,18 @@ if (! hash_equals((string) $session['state'], $state)) {
         step: $step,
         code: 'state_mismatch',
         message: 'state does not match RP session',
+        httpStatus: 400,
+    );
+}
+
+// One-shot: state matched, so this start session cannot be reused.
+unset($_SESSION['sso']);
+
+if (time() - (int) $session['created_at'] > SSO_SESSION_TTL_SECONDS) {
+    \AgentResponse::fail(
+        step: $step,
+        code: 'session_expired',
+        message: 'Start session expired; open start_url again',
         httpStatus: 400,
     );
 }
@@ -93,11 +123,12 @@ try {
         ],
     );
 } catch (\Throwable $e) {
-    \AgentResponse::fail(
+    sso_fail_hidden(
         step: $step,
         code: 'token_request_failed',
-        message: $e->getMessage(),
+        message: 'Could not reach the token endpoint',
         httpStatus: 502,
+        e: $e,
     );
 }
 
@@ -111,7 +142,7 @@ if (200 !== $tokenRes['status'] || ! is_string($accessToken) || '' === $accessTo
         data: [
             'raw' => [
                 'token_http_status' => $tokenRes['status'],
-                'token_body' => $tokenJson ?? $tokenRes['body'],
+                'token_msg' => sso_api_msg($tokenJson),
             ],
         ],
         error: [
@@ -132,11 +163,12 @@ try {
         ],
     );
 } catch (\Throwable $e) {
-    \AgentResponse::fail(
+    sso_fail_hidden(
         step: $step,
         code: 'userinfo_request_failed',
-        message: $e->getMessage(),
+        message: 'Could not reach the userinfo endpoint',
         httpStatus: 502,
+        e: $e,
     );
 }
 
@@ -149,7 +181,7 @@ if (200 !== $userinfoRes['status'] || null === $userinfoJson) {
             'raw' => [
                 'token_http_status' => $tokenRes['status'],
                 'userinfo_http_status' => $userinfoRes['status'],
-                'userinfo_body' => $userinfoJson ?? $userinfoRes['body'],
+                'userinfo_msg' => sso_api_msg($userinfoJson),
             ],
         ],
         error: [
@@ -160,14 +192,13 @@ if (200 !== $userinfoRes['status'] || null === $userinfoJson) {
     );
 }
 
-unset($_SESSION['sso']);
+session_regenerate_id(true);
 
 \AgentResponse::ok(
     step: $step,
     data: [
         'state_ok' => true,
         'token' => [
-            'access_token' => $accessToken,
             'token_type' => $tokenJson['token_type'] ?? 'Bearer',
             'expires_in' => $tokenJson['expires_in'] ?? null,
         ],
