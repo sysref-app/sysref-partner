@@ -3,14 +3,14 @@
 Topic id: `sso`  
 Sample: `samples/sso/` ([view](/samples/sso/view))
 
-Sysref authenticates the login subject (phase 1: Customer). The third-party app (relying party) always starts login, then receives a short-lived opaque access token and userinfo. Userinfo is not OIDC.
+Sysref authenticates the login subject (Customer or Admin; one `subject_type` per SSO client). The third-party app (relying party) always starts login, then receives a short-lived opaque access token and userinfo. Userinfo is not OIDC. The sample picks the portal via `SSO_SUBJECT`.
 
 ## Roles
 
 | role | who |
 | --- | --- |
 | `rp` | third-party app (this sample) |
-| `portal` | Customer portal |
+| `portal` | Customer portal or Admin portal (matches client `subject_type`) |
 | `api` | Sysref API |
 
 ## Endpoints (API)
@@ -22,7 +22,7 @@ Base: `{SYSREF_API_BASE_URL}` (example `https://api.example.com/api`).
 | `token` | `POST` | `/oauth/sso/token` | none (body has `client_secret`) |
 | `userinfo` | `GET` | `/oauth/sso/userinfo` | `Authorization: Bearer {access_token}` |
 
-Authorize is **not** called by the RP with a browser form-post to the API. The portal calls authorize with the Customer session after login. The RP only:
+Authorize is **not** called by the RP with a browser form-post to the API. The matching portal calls authorize with the subject session after login (`POST cs/v1/sso-clients/authorize` or `POST ad/v1/sso-clients/authorize`). The RP only:
 
 1. opens / is opened at `start_url`
 2. redirects the browser to the portal handoff URL with authorize params
@@ -216,6 +216,7 @@ Userinfo `GET /oauth/sso/userinfo` 200:
 ```json
 {
   "sub": "3c4d5e6f-3333-4444-8555-cccccccccccc",
+  "subject_type": "customer",
   "email": "buyer@example.com",
   "first_name": "Ada",
   "last_name": "Lovelace",
@@ -223,7 +224,7 @@ Userinfo `GET /oauth/sso/userinfo` 200:
 }
 ```
 
-`org_id` is the SSO client's organisation id, not proof the Customer belongs to that organisation. Phone, address, nric, and buyer-identity ids are not returned.
+`subject_type` is `customer` or `admin` and must match the SSO client. `org_id` is the SSO client's organisation id (for Customer: not proof the Customer belongs to that organisation; for Admin: authorize already required a role in that org). Phone, address, nric, status, roles, privileges, and buyer-identity ids are not returned.
 
 Admin store `POST ad/v1/sso-clients` 201 (secret once):
 
@@ -242,6 +243,7 @@ Admin store `POST ad/v1/sso-clients` 201 (secret once):
       "start_url": "https://partner.example.com/login/sysref",
       "icon_url": "https://cdn.example.com/partner-academy.png",
       "portal_mode": "sso_only",
+      "subject_type": "customer",
       "is_enabled": false
     },
     "client_secret": "plain_secret_shown_once"
@@ -249,13 +251,15 @@ Admin store `POST ad/v1/sso-clients` 201 (secret once):
 }
 ```
 
+`subject_type` is set on create only (`customer` default; `admin` refuses `all_customers`).
+
 ## Admin setup checklist (for the sample)
 
-1. Create SSO client; save `client_id` and plaintext `client_secret` once.
+1. Create SSO client with the intended `subject_type`; save `client_id` and plaintext `client_secret` once.
 2. Set `redirect_uris` to include the sample callback URL (exact string).
-3. Set `start_url` to the sample start URL when using portal mode `all_customers`.
+3. Set `start_url` to the sample start URL when using portal mode `all_customers` (Customer subject only).
 4. Enable the client (`is_enabled`).
-5. Copy values into `samples/sso/.env` from `.env.example`.
+5. Copy values into `samples/sso/.env` from `.env.example` (`SSO_SUBJECT` must match `subject_type`).
 
 Loopback `http://127.0.0.1` / `http://localhost` redirect URIs are allowed; non-loopback must be `https`.
 
@@ -265,4 +269,4 @@ Loopback `http://127.0.0.1` / `http://localhost` redirect URIs are allowed; non-
 - refresh token
 - consent screen
 - tag-gated portal mode (`tagged`)
-- Admin as a login subject
+- Admin app-tile portal list (Admin handoff uses `ADMIN_PORTAL_SSO_URL` / direct start)

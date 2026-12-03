@@ -62,7 +62,7 @@ Session cookie `Secure` flag is **derived** from `SSO_REDIRECT_URI`: `true` when
 3. Browser: open `start.php` (direct link or bookmark; not customer portal list).
 4. RP redirects to Admin portal with the same authorize query keys.
 5. Admin logs in; Admin portal completes authorize; callback same as Customer.
-6. Userinfo returns `subject_type: "admin"` and Admin eligibility fields.
+6. Userinfo returns the same claim keys as Customer with `subject_type: "admin"`. Admin eligibility (status, role in client org) is enforced by the API before claims are returned; those fields are not in the payload.
 
 **Expected outputs:** same envelope shape; `userinfo.subject_type` must be `"admin"`. If API returns another subject, RP fails with `subject_mismatch`.
 
