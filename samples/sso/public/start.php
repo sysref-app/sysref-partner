@@ -57,7 +57,11 @@ if (null === $clientId) {
     }
 
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><meta charset="utf-8"><title>SSO sample</title><h1>Choose a client</h1><ul>';
+    echo '<!doctype html><meta charset="utf-8"><title>SSO sample</title>'
+        . '<h1>Choose an SSO client to start login</h1>'
+        . '<p>Pick your registered app below. That starts the sample SSO flow '
+        . '(redirect to the Customer portal with PKCE). Add or remove clients in <a href="admin.php">admin</a>.</p>'
+        . '<ul>';
     foreach ($clients as $client) {
         echo '<li><a href="?client=' . rawurlencode((string) $client['client_id']) . '">'
             . htmlspecialchars((string) $client['label'], ENT_QUOTES) . '</a></li>';
