@@ -52,12 +52,12 @@ sequenceDiagram
         Note over Portal,Browser: no authorize, no code
         Browser->>RP: GET start_url
         RP->>RP: store state build PKCE
-        RP->>Browser: 302 portal with client_id redirect_uri state code_challenge
+        RP->>Browser: 302 portal /sso/authorize with client_id redirect_uri state code_challenge
     else Direct third-party launch
-        RP->>Browser: redirect to portal with authorize params
+        RP->>Browser: redirect to portal /sso/authorize with authorize params
     end
 
-    Browser->>Portal: open with client_id redirect_uri state code_challenge
+    Browser->>Portal: open /sso/authorize with client_id redirect_uri state code_challenge
     Portal->>Portal: login if needed keep params
     Portal->>API: POST authorize JWT and same params
     API->>API: validate client redirect customer PKCE S256 state
@@ -112,7 +112,7 @@ flowchart TD
 
 ## Portal handoff query (RP -> portal)
 
-Redirect the browser to `{CUSTOMER_PORTAL_SSO_URL}` with these query keys (all required):
+Redirect the browser to `{CUSTOMER_PORTAL_SSO_URL}` (portal path `/sso/authorize`; example `https://portal.example.com/sso/authorize`) with these query keys (all required):
 
 | key | value |
 | --- | --- |

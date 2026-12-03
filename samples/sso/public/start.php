@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * RP start_url entry.
  *
- * - Default (browser): 302 to Customer portal SSO handoff with PKCE + state.
+ * - Default (browser): 302 to Customer portal `/sso/authorize` with PKCE + state.
  * - Agent: GET ?format=json or Accept: application/json -> envelope, no redirect.
  * - Client is chosen by ?client={client_id} (registered in admin.php); no param lists clients.
  * - The redirect target comes only from the stored client row (never from other request input).

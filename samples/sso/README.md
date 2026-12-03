@@ -2,7 +2,7 @@
 
 Plain PHP relying party for Sysref SSO (phase 1: Customer login subject). No framework. No Composer.
 
-Doc: `docs/sso.md`
+Doc: `docs/sso.md` (portal handoff path `/sso/authorize`; set `CUSTOMER_PORTAL_SSO_URL` accordingly).
 
 ## Layout
 

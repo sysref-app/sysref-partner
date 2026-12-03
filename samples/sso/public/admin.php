@@ -290,8 +290,8 @@ input[type=text], input[type=password] { width: 100%; max-width: 40rem; padding:
     <label for="api_base_url">API base URL <span class="hint">optional, includes /api; blank = .env SYSREF_API_BASE_URL</span></label>
     <input type="text" id="api_base_url" name="api_base_url">
 
-    <label for="portal_sso_url">Portal SSO URL <span class="hint">optional; blank = .env CUSTOMER_PORTAL_SSO_URL</span></label>
-    <input type="text" id="portal_sso_url" name="portal_sso_url">
+    <label for="portal_sso_url">Portal SSO URL <span class="hint">optional; blank = .env CUSTOMER_PORTAL_SSO_URL (path `/sso/authorize`)</span></label>
+    <input type="text" id="portal_sso_url" name="portal_sso_url" placeholder="http://127.0.0.1:3000/sso/authorize">
 
     <p><button type="submit">Add client</button></p>
 </form>
