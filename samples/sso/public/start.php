@@ -11,7 +11,7 @@ declare(strict_types=1);
  * - A fresh session id is issued per start; the PKCE verifier stays server-side.
  *
  * Envelope step: `start`
- * data keys: client_id, redirect_uri, state, code_challenge, code_challenge_method,
+ * data keys: subject, client_id, redirect_uri, state, code_challenge, code_challenge_method,
  *            portal_sso_url, portal_handoff_url, start_url
  */
 
@@ -43,7 +43,7 @@ try {
     );
 }
 
-sso_boot_session($cfg['session_name']);
+sso_boot_session($cfg['session_name'], $cfg['cookie_secure']);
 session_regenerate_id(true);
 
 $pkce = \Pkce::createS256();
@@ -70,6 +70,7 @@ $portalHandoffUrl = $cfg['portal_sso_url']
     . http_build_query($query);
 
 $data = [
+    'subject' => $cfg['subject'],
     'client_id' => $cfg['client_id'],
     'redirect_uri' => $cfg['redirect_uri'],
     'state' => $state,

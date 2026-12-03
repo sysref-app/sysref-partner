@@ -25,7 +25,9 @@ ini_set('display_errors', '0');
  *     start_url: string,
  *     api_base_url: string,
  *     portal_sso_url: string,
- *     session_name: string
+ *     session_name: string,
+ *     subject: string,
+ *     cookie_secure: bool
  * }
  */
 function sso_config(): array
@@ -35,9 +37,20 @@ function sso_config(): array
         return $config;
     }
 
+    $subject = strtolower(trim(\Env::get('SSO_SUBJECT', 'customer') ?? 'customer'));
+    if (! in_array($subject, ['customer', 'admin'], true)) {
+        throw new \RuntimeException('SSO_SUBJECT must be customer or admin');
+    }
+
     $apiBase = rtrim(sso_assert_url('SYSREF_API_BASE_URL', \Env::require('SYSREF_API_BASE_URL')), '/');
     $redirectUri = sso_assert_url('SSO_REDIRECT_URI', \Env::require('SSO_REDIRECT_URI'));
-    $portalUrl = sso_assert_url('CUSTOMER_PORTAL_SSO_URL', \Env::require('CUSTOMER_PORTAL_SSO_URL'));
+
+    $portalEnvKey = 'admin' === $subject ? 'ADMIN_PORTAL_SSO_URL' : 'CUSTOMER_PORTAL_SSO_URL';
+    $portalUrl = sso_assert_url($portalEnvKey, \Env::require($portalEnvKey));
+
+    $redirectParts = parse_url($redirectUri);
+    $redirectScheme = is_array($redirectParts) ? strtolower((string) ($redirectParts['scheme'] ?? '')) : '';
+    $cookieSecure = 'https' === $redirectScheme;
 
     $startUrl = \Env::get('SSO_START_URL');
     $startUrl = (null === $startUrl)
@@ -57,6 +70,8 @@ function sso_config(): array
         'api_base_url' => $apiBase,
         'portal_sso_url' => $portalUrl,
         'session_name' => $sessionName,
+        'subject' => $subject,
+        'cookie_secure' => $cookieSecure,
     ];
 
     return $config;
@@ -124,7 +139,7 @@ function sso_fail_hidden(
     );
 }
 
-function sso_boot_session(string $sessionName): void
+function sso_boot_session(string $sessionName, bool $cookieSecure): void
 {
     if (PHP_SESSION_ACTIVE === session_status()) {
         return;
@@ -133,7 +148,7 @@ function sso_boot_session(string $sessionName): void
     session_name($sessionName);
     session_start([
         'cookie_httponly' => true,
-        'cookie_secure' => true,
+        'cookie_secure' => $cookieSecure,
         // Lax keeps the cookie on the top-level GET navigation from the portal.
         'cookie_samesite' => 'Lax',
         'use_strict_mode' => true,

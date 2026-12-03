@@ -13,7 +13,7 @@ declare(strict_types=1);
  *
  * data keys on success:
  *   state_ok, token { token_type, expires_in },
- *   userinfo { sub, email, first_name, last_name, org_id },
+ *   userinfo { sub, subject_type, email, first_name, last_name, org_id },
  *   raw { token_http_status, userinfo_http_status }
  */
 
@@ -47,7 +47,7 @@ try {
     );
 }
 
-sso_boot_session($cfg['session_name']);
+sso_boot_session($cfg['session_name'], $cfg['cookie_secure']);
 
 $code = $_GET['code'] ?? null;
 $state = $_GET['state'] ?? null;
@@ -192,6 +192,16 @@ if (200 !== $userinfoRes['status'] || null === $userinfoJson) {
     );
 }
 
+$userinfoSubjectType = $userinfoJson['subject_type'] ?? null;
+if (! is_string($userinfoSubjectType) || $userinfoSubjectType !== $cfg['subject']) {
+    \AgentResponse::fail(
+        step: $step,
+        code: 'subject_mismatch',
+        message: 'userinfo subject_type does not match this RP configuration',
+        httpStatus: 400,
+    );
+}
+
 session_regenerate_id(true);
 
 \AgentResponse::ok(
@@ -204,6 +214,7 @@ session_regenerate_id(true);
         ],
         'userinfo' => [
             'sub' => $userinfoJson['sub'] ?? null,
+            'subject_type' => $userinfoSubjectType,
             'email' => $userinfoJson['email'] ?? null,
             'first_name' => $userinfoJson['first_name'] ?? null,
             'last_name' => $userinfoJson['last_name'] ?? null,
