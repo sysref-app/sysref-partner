@@ -121,8 +121,8 @@ try {
     );
 }
 
-$tokenUrl = $cfg['api_base_url'] . '/oauth/sso/token';
-$userinfoUrl = $cfg['api_base_url'] . '/oauth/sso/userinfo';
+$tokenUrl = $cfg['api_base_url'] . '/oauth/sso/v1/token';
+$userinfoUrl = $cfg['api_base_url'] . '/oauth/sso/v1/userinfo';
 
 try {
     $tokenRes = \HttpClient::request(

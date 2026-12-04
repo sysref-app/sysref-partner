@@ -19,8 +19,8 @@ Base: `{SYSREF_API_BASE_URL}` (example `https://api.example.com/api`).
 
 | step | method | path | auth |
 | --- | --- | --- | --- |
-| `token` | `POST` | `/oauth/sso/token` | none (body has `client_secret`) |
-| `userinfo` | `GET` | `/oauth/sso/userinfo` | `Authorization: Bearer {access_token}` |
+| `token` | `POST` | `/oauth/sso/v1/token` | none (body has `client_secret`) |
+| `userinfo` | `GET` | `/oauth/sso/v1/userinfo` | `Authorization: Bearer {access_token}` |
 
 Authorize is **not** called by the RP with a browser form-post to the API. The portal calls authorize with the Customer session after login. The RP only:
 
@@ -135,7 +135,7 @@ Landing on `redirect_uri`:
 
 ## Token request body
 
-`POST /oauth/sso/token` JSON (or form) fields:
+`POST /oauth/sso/v1/token` JSON (or form) fields:
 
 | key | value |
 | --- | --- |
@@ -192,7 +192,7 @@ Response:
 }
 ```
 
-Token `POST /oauth/sso/token` 200:
+Token `POST /oauth/sso/v1/token` 200:
 
 ```json
 {
@@ -211,7 +211,7 @@ Token reuse of a used code 400 (and the first access token is revoked):
 }
 ```
 
-Userinfo `GET /oauth/sso/userinfo` 200:
+Userinfo `GET /oauth/sso/v1/userinfo` 200:
 
 ```json
 {
