@@ -200,8 +200,44 @@ final class SampleSourceServer
         }
 
         $markdown = file_get_contents($realFile);
+        if (false === $markdown) {
+            return null;
+        }
 
-        return false === $markdown ? null : $markdown;
+        return $this->expandReadmePlaceholders(
+            markdown: $markdown,
+            sampleId: basename($sampleRoot),
+        );
+    }
+
+    /**
+     * Fill {RP_BASE} / {RP_ORIGIN} from the request host so register URLs are copy-paste ready.
+     */
+    private function expandReadmePlaceholders(string $markdown, string $sampleId): string
+    {
+        $origin = $this->requestOrigin();
+        $sampleId = strtolower($sampleId);
+        $rpBase = $origin . '/samples/' . $sampleId;
+
+        return str_replace(
+            ['{RP_ORIGIN}', '{RP_BASE}'],
+            [$origin, $rpBase],
+            $markdown,
+        );
+    }
+
+    private function requestOrigin(): string
+    {
+        $https = (! empty($_SERVER['HTTPS']) && 'off' !== $_SERVER['HTTPS'])
+            || (isset($_SERVER['SERVER_PORT']) && '443' === (string) $_SERVER['SERVER_PORT'])
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
+                && 'https' === strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']));
+        $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
+        if (! is_string($host) || '' === $host) {
+            $host = '127.0.0.1';
+        }
+
+        return ($https ? 'https' : 'http') . '://' . $host;
     }
 
     /**

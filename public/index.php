@@ -28,6 +28,20 @@ if (preg_match('#^/samples/([a-z0-9][a-z0-9_-]*)/view(?:/(.*))?$#i', $requestPat
     );
 }
 
+// Same-host RP entry scripts (partner docs host as the sample RP).
+if (preg_match(
+    '#^/samples/([a-z0-9][a-z0-9_-]*)/(start|callback|admin)\.php$#i',
+    $requestPath,
+    $entryMatch,
+)) {
+    $entryFile = $repoRoot . '/samples/' . strtolower($entryMatch[1])
+        . '/public/' . strtolower($entryMatch[2]) . '.php';
+    if (is_file($entryFile)) {
+        require $entryFile;
+        exit;
+    }
+}
+
 require_once $repoRoot . '/src/DocServer.php';
 
 (new \DocServer($repoRoot))->handle($requestPath);
