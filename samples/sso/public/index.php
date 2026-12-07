@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 3) . '/src/Markdown.php';
+require_once dirname(__DIR__, 3) . '/src/RequestUrl.php';
 
 $readmePath = dirname(__DIR__) . '/README.md';
 $markdown = is_readable($readmePath) ? file_get_contents($readmePath) : false;
@@ -19,15 +20,13 @@ if (false === $markdown) {
     exit;
 }
 
-$https = (! empty($_SERVER['HTTPS']) && 'off' !== $_SERVER['HTTPS'])
-    || (isset($_SERVER['SERVER_PORT']) && '443' === (string) $_SERVER['SERVER_PORT'])
-    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
-        && 'https' === strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']));
-$host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
-if (! is_string($host) || '' === $host) {
-    $host = '127.0.0.1';
+$rpBase = \RequestUrl::origin();
+if (null === $rpBase) {
+    http_response_code(400);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Host header is required\n";
+    exit;
 }
-$rpBase = ($https ? 'https' : 'http') . '://' . $host;
 
 $markdown = str_replace(
     ['{RP_ORIGIN}', '{RP_BASE}'],

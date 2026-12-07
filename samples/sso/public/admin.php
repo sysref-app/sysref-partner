@@ -41,8 +41,9 @@ function admin_die(string $logDetail, string $page, int $status): never
 /**
  * Validates the add-client form.
  *
+ * - env is staging or production (chosen before Sysref creates a client id).
  * - label / client_id / client_secret / redirect_uri are required.
- * - api_base_url / portal_sso_url are optional (blank = use .env default).
+ * - api_base_url / portal_sso_url are optional (blank = the .env pair for env).
  * - URLs must be https, or http on loopback.
  *
  * @param  array<string, mixed>  $post
@@ -54,6 +55,7 @@ function admin_validate_client(array $post): array
 
     $values = [
         'label' => $field('label'),
+        'env' => strtolower($field('env')),
         'client_id' => $field('client_id'),
         'client_secret' => $field('client_secret'),
         'redirect_uri' => $field('redirect_uri'),
@@ -64,6 +66,10 @@ function admin_validate_client(array $post): array
 
     if ('' === $values['label'] || strlen($values['label']) > 100) {
         $errors[] = 'Label is required (max 100 chars).';
+    }
+
+    if (! in_array($values['env'], sso_envs(), true)) {
+        $errors[] = 'Environment must be staging or production.';
     }
 
     if (! preg_match('/^[A-Za-z0-9_.-]{1,128}$/', $values['client_id'])) {
@@ -152,10 +158,15 @@ if ('POST' === $requestMethod) {
 
         if ([] !== $checked['errors']) {
             $_SESSION['flash_errors'] = $checked['errors'];
+        } elseif (null !== sso_store()->findByEnv((string) $values['env'])) {
+            $_SESSION['flash_errors'] = [
+                'A ' . $values['env'] . ' client is already registered. Delete it before adding another.',
+            ];
         } else {
             try {
                 sso_store()->create(
                     label: (string) $values['label'],
+                    env: (string) $values['env'],
                     clientId: (string) $values['client_id'],
                     clientSecret: (string) $values['client_secret'],
                     redirectUri: (string) $values['redirect_uri'],
@@ -190,6 +201,8 @@ unset($_SESSION['flash_ok'], $_SESSION['flash_errors']);
 
 $isAdmin = true === ($_SESSION['is_admin'] ?? false);
 $csrf = admin_e($_SESSION['csrf']);
+$rpBase = sso_rp_base();
+$callbackDefault = null === $rpBase ? '' : $rpBase . '/callback.php';
 
 try {
     $clients = $isAdmin ? sso_store()->all() : [];
@@ -208,7 +221,7 @@ body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 70rem
 table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; vertical-align: top; word-break: break-all; }
 label { display: block; margin: .6rem 0 .2rem; font-weight: 600; }
-input[type=text], input[type=password] { width: 100%; max-width: 40rem; padding: .35rem; }
+input[type=text], input[type=password], select { width: 100%; max-width: 40rem; padding: .35rem; }
 .ok { color: #060; } .err { color: #a00; } .hint { color: #666; font-weight: 400; }
 </style>
 </head>
@@ -243,19 +256,28 @@ input[type=text], input[type=password] { width: 100%; max-width: 40rem; padding:
 <?php else: ?>
 <table>
 <thead>
-<tr><th>Label</th><th>client_id</th><th>redirect_uri</th><th>API base</th><th>Portal SSO</th><th>Added (UTC)</th><th>Start link</th><th></th></tr>
+<tr><th>Label</th><th>env</th><th>client_id</th><th>redirect_uri</th><th>API base</th><th>Portal SSO</th><th>Added (UTC)</th><th>Start link</th><th></th></tr>
 </thead>
 <tbody>
 <?php foreach ($clients as $client): ?>
-<?php $startLink = sso_start_url((string) $client['redirect_uri']) . '?client=' . rawurlencode((string) $client['client_id']); ?>
+<?php
+    $rowEnv = strtolower(trim((string) ($client['env'] ?? '')));
+    $rowEnvOk = in_array($rowEnv, sso_envs(), true);
+    $startLink = $rowEnvOk
+        ? sso_start_url((string) $client['redirect_uri'], $rowEnv)
+        : '';
+    $apiHint = $rowEnvOk ? sso_api_env_key($rowEnv) : '';
+    $portalHint = $rowEnvOk ? sso_portal_env_key($rowEnv) : '';
+?>
 <tr>
     <td><?= admin_e($client['label']) ?></td>
+    <td><?= $rowEnvOk ? admin_e($rowEnv) : '<span class="err">missing — delete and add again</span>' ?></td>
     <td><?= admin_e($client['client_id']) ?><br><span class="hint">secret stored</span></td>
     <td><?= admin_e($client['redirect_uri']) ?></td>
-    <td><?= admin_e($client['api_base_url'] ?? '(.env default)') ?></td>
-    <td><?= admin_e($client['portal_sso_url'] ?? '(.env default)') ?></td>
+    <td><?= admin_e($client['api_base_url'] ?? ($rowEnvOk ? '(.env ' . $apiHint . ')' : '')) ?></td>
+    <td><?= admin_e($client['portal_sso_url'] ?? ($rowEnvOk ? '(.env ' . $portalHint . ')' : '')) ?></td>
     <td><?= admin_e($client['created_at']) ?></td>
-    <td><a href="<?= admin_e($startLink) ?>">start</a></td>
+    <td><?php if ('' !== $startLink): ?><a href="<?= admin_e($startLink) ?>">start</a><?php endif; ?></td>
     <td>
         <form method="post">
             <input type="hidden" name="csrf" value="<?= $csrf ?>">
@@ -278,20 +300,30 @@ input[type=text], input[type=password] { width: 100%; max-width: 40rem; padding:
     <label for="label">Label</label>
     <input type="text" id="label" name="label" maxlength="100" required>
 
+    <label for="env">Environment</label>
+    <select id="env" name="env" required>
+        <option value="staging">staging</option>
+        <option value="production">production</option>
+    </select>
+    <p class="hint">Same word as <code>?env=</code> on the Sysref start URL. You choose it before Sysref creates a client id. One row per environment. Blank API and portal fields read <code>SYSREF_API_BASE_URL_STAGING</code> or <code>SYSREF_API_BASE_URL_PRODUCTION</code> (and the matching <code>CUSTOMER_PORTAL_SSO_URL_*</code> keys) from <code>.env</code>.</p>
+    <?php if (null !== $rpBase): ?>
+    <p class="hint">The Sysref start URL for this host is <code><?= admin_e($rpBase) ?>/start.php?env=staging</code> or <code><?= admin_e($rpBase) ?>/start.php?env=production</code>. Save that URL in Sysref before you add the row. It does not contain a client id.</p>
+    <?php endif; ?>
+
     <label for="client_id">client_id</label>
     <input type="text" id="client_id" name="client_id" maxlength="128" required>
 
     <label for="client_secret">client_secret</label>
     <input type="password" id="client_secret" name="client_secret" maxlength="255" required>
 
-    <label for="redirect_uri">redirect_uri <span class="hint">exact match of the registered URI, e.g. https://rp.example.com/callback.php</span></label>
-    <input type="text" id="redirect_uri" name="redirect_uri" required>
+    <label for="redirect_uri">redirect_uri <span class="hint">exact match of the URI registered in Sysref. This host is filled in.</span></label>
+    <input type="text" id="redirect_uri" name="redirect_uri" value="<?= admin_e($callbackDefault) ?>" required>
 
-    <label for="api_base_url">API base URL <span class="hint">optional, includes /api; blank = .env SYSREF_API_BASE_URL</span></label>
+    <label for="api_base_url">API base URL <span class="hint">optional, includes /api. Blank uses the .env key for the environment above.</span></label>
     <input type="text" id="api_base_url" name="api_base_url">
 
-    <label for="portal_sso_url">Portal SSO URL <span class="hint">optional; blank = .env CUSTOMER_PORTAL_SSO_URL (path `/sso/authorize`)</span></label>
-    <input type="text" id="portal_sso_url" name="portal_sso_url" placeholder="http://127.0.0.1:3000/sso/authorize">
+    <label for="portal_sso_url">Portal SSO URL <span class="hint">optional. Blank uses the .env key for the environment above (portal path <code>/sso/authorize</code>).</span></label>
+    <input type="text" id="portal_sso_url" name="portal_sso_url">
 
     <p><button type="submit">Add client</button></p>
 </form>

@@ -12,20 +12,22 @@ Partner docs and sample apps for Sysref integrations.
 
 ## Run (PHP built-in dev server)
 
+From `partner/`, start the built-in server with document root `public` and router `router.php`. Open the paths below on the host that process is serving. Do not use `php -S` in production.
+
 ```sh
 cd partner
-php -S 127.0.0.1:8090 -t public router.php
+php -S localhost:8090 -t public router.php
 ```
 
-| URL | Purpose |
+| Path | Purpose |
 | --- | --- |
-| `http://127.0.0.1:8090/docs/` | Partner docs hub (HTML) |
-| `http://127.0.0.1:8090/docs/?format=json` | Same doc as agent JSON envelope |
-| `http://127.0.0.1:8090/docs/?format=md` | Raw Markdown |
-| `http://127.0.0.1:8090/docs/sso` | SSO guide |
-| `http://127.0.0.1:8090/samples/sso/view` | SSO sample README (rendered) + PHP source browser |
-| `http://127.0.0.1:8090/samples/sso/view/README.md` | SSO sample README only |
-| `http://127.0.0.1:8090/samples/sso/start.php` | SSO sample `start_url` |
+| `/docs/` | Partner docs hub (HTML) |
+| `/docs/?format=json` | Same doc as agent JSON envelope |
+| `/docs/?format=md` | Raw Markdown |
+| `/docs/sso` | SSO guide |
+| `/samples/sso/view` | SSO sample README (rendered) + PHP source browser |
+| `/samples/sso/view/README.md` | SSO sample README only |
+| `/samples/sso/start.php?env=staging` | SSO sample start for the staging row |
 
 ## Layout
 

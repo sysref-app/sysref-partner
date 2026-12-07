@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/AgentResponse.php';
 require_once __DIR__ . '/Markdown.php';
+require_once __DIR__ . '/RequestUrl.php';
 
 /**
  * Serves sample README (rendered) and PHP source as HTML or agent JSON.
@@ -215,7 +216,11 @@ final class SampleSourceServer
      */
     private function expandReadmePlaceholders(string $markdown, string $sampleId): string
     {
-        $origin = $this->requestOrigin();
+        $origin = \RequestUrl::origin();
+        if (null === $origin) {
+            return $markdown;
+        }
+
         $sampleId = strtolower($sampleId);
         $rpBase = $origin . '/samples/' . $sampleId;
 
@@ -224,20 +229,6 @@ final class SampleSourceServer
             [$origin, $rpBase],
             $markdown,
         );
-    }
-
-    private function requestOrigin(): string
-    {
-        $https = (! empty($_SERVER['HTTPS']) && 'off' !== $_SERVER['HTTPS'])
-            || (isset($_SERVER['SERVER_PORT']) && '443' === (string) $_SERVER['SERVER_PORT'])
-            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
-                && 'https' === strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']));
-        $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
-        if (! is_string($host) || '' === $host) {
-            $host = '127.0.0.1';
-        }
-
-        return ($https ? 'https' : 'http') . '://' . $host;
     }
 
     /**

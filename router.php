@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Dev-only router for `php -S 127.0.0.1:8090 -t public router.php` (run from partner/).
+ * Dev-only router for `php -S` with document root `public` and this file as the router (run from partner/).
  *
  * - Denies src/, storage/, .git, dotfiles, lib/, config.php, and any ".." segment
  * - Sample source browser: /samples/{id}/view[/{rel}.php] (read-only; before lib deny)

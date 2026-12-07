@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/Env.php';
 require_once dirname(__DIR__, 2) . '/src/AgentResponse.php';
+require_once dirname(__DIR__, 2) . '/src/RequestUrl.php';
 require_once __DIR__ . '/lib/Pkce.php';
 require_once __DIR__ . '/lib/HttpClient.php';
 require_once __DIR__ . '/lib/ClientStore.php';
@@ -41,21 +42,105 @@ function sso_session_name(): string
 }
 
 /**
- * Derives the sibling start.php URL of a redirect_uri (never the Host header).
+ * Environments this sample can register. The word is chosen before Sysref
+ * creates a client id, and it is the start.php query key.
+ *
+ * @return list<string>
  */
-function sso_start_url(string $redirectUri): string
+function sso_envs(): array
 {
-    return (string) preg_replace('#/[^/]*$#', '/start.php', (string) strtok($redirectUri, '?'));
+    return ['staging', 'production'];
+}
+
+/**
+ * Returns staging or production, or throws when the value is something else.
+ */
+function sso_normalize_env(string $env): string
+{
+    $env = strtolower(trim($env));
+    if (! in_array($env, sso_envs(), true)) {
+        throw new \RuntimeException('env must be staging or production');
+    }
+
+    return $env;
+}
+
+/**
+ * .env key that holds the Sysref API prefix for this environment.
+ */
+function sso_api_env_key(string $env): string
+{
+    return 'staging' === sso_normalize_env($env)
+        ? 'SYSREF_API_BASE_URL_STAGING'
+        : 'SYSREF_API_BASE_URL_PRODUCTION';
+}
+
+/**
+ * .env key that holds the customer portal authorize URL for this environment.
+ */
+function sso_portal_env_key(string $env): string
+{
+    return 'staging' === sso_normalize_env($env)
+        ? 'CUSTOMER_PORTAL_SSO_URL_STAGING'
+        : 'CUSTOMER_PORTAL_SSO_URL_PRODUCTION';
+}
+
+/**
+ * Directory of the current RP script, as a URL path.
+ *
+ * `/admin.php` is empty. `/samples/sso/admin.php` is `/samples/sso`.
+ */
+function sso_base_path(): string
+{
+    $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    if (! is_string($path) || '' === $path) {
+        return '';
+    }
+
+    $dir = str_replace('\\', '/', dirname($path));
+    if ('/' === $dir || '.' === $dir || '' === $dir) {
+        return '';
+    }
+
+    return rtrim($dir, '/');
+}
+
+/**
+ * Origin plus RP directory for this request, or null when Host is missing.
+ */
+function sso_rp_base(): ?string
+{
+    $origin = \RequestUrl::origin();
+    if (null === $origin) {
+        return null;
+    }
+
+    return $origin . sso_base_path();
+}
+
+/**
+ * start.php URL for a saved redirect_uri.
+ *
+ * The host comes from the redirect_uri that was registered, not from a
+ * hard-coded name. `env` is the staging or production word on that row.
+ */
+function sso_start_url(string $redirectUri, string $env): string
+{
+    $env = sso_normalize_env($env);
+    $base = (string) preg_replace('#/[^/]*$#', '/start.php', (string) strtok($redirectUri, '?'));
+
+    return $base . '?env=' . rawurlencode($env);
 }
 
 /**
  * Loads and validates the settings of one registered SSO client.
  *
- * - Client row (client_id, secret, redirect_uri) comes from SQLite; manage it in admin.php.
- * - api_base_url / portal_sso_url use the client override, else the env default.
+ * - Client row (env, client_id, secret, redirect_uri) comes from SQLite; manage it in admin.php.
+ * - API and portal URLs come from the .env pair for that env. A row may override either URL.
  * - Every URL must be https, except http on a loopback host (local dev).
  *
  * @return array{
+ *     env: string,
  *     client_id: string,
  *     client_secret: string,
  *     redirect_uri: string,
@@ -72,15 +157,17 @@ function sso_config(string $clientId): array
         throw new \RuntimeException('Unknown client_id');
     }
 
-    $apiBase = $row['api_base_url'] ?? \Env::require('SYSREF_API_BASE_URL');
-    $portalUrl = $row['portal_sso_url'] ?? \Env::require('CUSTOMER_PORTAL_SSO_URL');
+    $env = sso_normalize_env((string) ($row['env'] ?? ''));
+    $apiBase = $row['api_base_url'] ?? \Env::require(sso_api_env_key($env));
+    $portalUrl = $row['portal_sso_url'] ?? \Env::require(sso_portal_env_key($env));
     $redirectUri = sso_assert_url('redirect_uri', (string) $row['redirect_uri']);
 
     return [
+        'env' => $env,
         'client_id' => (string) $row['client_id'],
         'client_secret' => (string) $row['client_secret'],
         'redirect_uri' => $redirectUri,
-        'start_url' => sso_start_url($redirectUri),
+        'start_url' => sso_start_url($redirectUri, $env),
         'api_base_url' => rtrim(sso_assert_url('api_base_url', (string) $apiBase), '/'),
         'portal_sso_url' => sso_assert_url('portal_sso_url', (string) $portalUrl),
         'session_name' => sso_session_name(),

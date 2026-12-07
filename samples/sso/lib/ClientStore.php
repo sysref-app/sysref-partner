@@ -7,7 +7,8 @@ declare(strict_types=1);
  *
  * - The DB file and its directory are created on first use (dir 0700, file 0600).
  * - client_secret is stored in plaintext because it must be sent to the token endpoint.
- * - api_base_url / portal_sso_url are optional per-client overrides of the env defaults.
+ * - env is staging or production (one row each). start.php selects the row by that word.
+ * - api_base_url / portal_sso_url are optional overrides of the .env pair for that env.
  */
 final class ClientStore
 {
@@ -31,12 +32,26 @@ final class ClientStore
             'CREATE TABLE IF NOT EXISTS sso_clients ('
             . 'id INTEGER PRIMARY KEY AUTOINCREMENT, '
             . 'label TEXT NOT NULL, '
+            . 'env TEXT NULL, '
             . 'client_id TEXT NOT NULL UNIQUE, '
             . 'client_secret TEXT NOT NULL, '
             . 'redirect_uri TEXT NOT NULL, '
             . 'api_base_url TEXT NULL, '
             . 'portal_sso_url TEXT NULL, '
             . 'created_at TEXT NOT NULL)'
+        );
+
+        $columns = [];
+        foreach ($this->pdo->query('PRAGMA table_info(sso_clients)') as $column) {
+            $columns[(string) $column['name']] = true;
+        }
+        if (! isset($columns['env'])) {
+            $this->pdo->exec('ALTER TABLE sso_clients ADD COLUMN env TEXT');
+        }
+
+        $this->pdo->exec(
+            'CREATE UNIQUE INDEX IF NOT EXISTS sso_clients_env_unique '
+            . "ON sso_clients(env) WHERE env IS NOT NULL AND env != ''"
         );
 
         if ($isNewFile) {
@@ -57,6 +72,18 @@ final class ClientStore
     /**
      * @return array<string, mixed>|null
      */
+    public function findByEnv(string $env): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM sso_clients WHERE env = :env');
+        $stmt->execute(['env' => $env]);
+        $row = $stmt->fetch();
+
+        return false === $row ? null : $row;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
     public function findByClientId(string $clientId): ?array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM sso_clients WHERE client_id = :client_id');
@@ -71,6 +98,7 @@ final class ClientStore
      */
     public function create(
         string $label,
+        string $env,
         string $clientId,
         string $clientSecret,
         string $redirectUri,
@@ -79,11 +107,12 @@ final class ClientStore
     ): void {
         $stmt = $this->pdo->prepare(
             'INSERT INTO sso_clients '
-            . '(label, client_id, client_secret, redirect_uri, api_base_url, portal_sso_url, created_at) '
-            . 'VALUES (:label, :client_id, :client_secret, :redirect_uri, :api_base_url, :portal_sso_url, :created_at)'
+            . '(label, env, client_id, client_secret, redirect_uri, api_base_url, portal_sso_url, created_at) '
+            . 'VALUES (:label, :env, :client_id, :client_secret, :redirect_uri, :api_base_url, :portal_sso_url, :created_at)'
         );
         $stmt->execute([
             'label' => $label,
+            'env' => $env,
             'client_id' => $clientId,
             'client_secret' => $clientSecret,
             'redirect_uri' => $redirectUri,

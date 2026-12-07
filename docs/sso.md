@@ -15,12 +15,12 @@ Sysref authenticates the login subject (phase 1: Customer). The third-party app 
 
 ## Endpoints (API)
 
-Base: `{SYSREF_API_BASE_URL}` (example `https://api.example.com/api`).
+Base: the Sysref API prefix, including `/api`. The sample reads `SYSREF_API_BASE_URL_STAGING` or `SYSREF_API_BASE_URL_PRODUCTION` from `.env`.
 
 | step | method | path | auth |
 | --- | --- | --- | --- |
-| `token` | `POST` | `/oauth/sso/token` | none (body has `client_secret`) |
-| `userinfo` | `GET` | `/oauth/sso/userinfo` | `Authorization: Bearer {access_token}` |
+| `token` | `POST` | `/oauth/sso/v1/token` | none (body has `client_secret`) |
+| `userinfo` | `GET` | `/oauth/sso/v1/userinfo` | `Authorization: Bearer {access_token}` |
 
 Authorize is **not** called by the RP with a browser form-post to the API. The portal calls authorize with the Customer session after login. The RP only:
 
@@ -135,7 +135,7 @@ Landing on `redirect_uri`:
 
 ## Token request body
 
-`POST /oauth/sso/token` JSON (or form) fields:
+`POST /oauth/sso/v1/token` JSON (or form) fields:
 
 | key | value |
 | --- | --- |
@@ -192,7 +192,7 @@ Response:
 }
 ```
 
-Token `POST /oauth/sso/token` 200:
+Token `POST /oauth/sso/v1/token` 200:
 
 ```json
 {
@@ -211,7 +211,7 @@ Token reuse of a used code 400 (and the first access token is revoked):
 }
 ```
 
-Userinfo `GET /oauth/sso/userinfo` 200:
+Userinfo `GET /oauth/sso/v1/userinfo` 200:
 
 ```json
 {
@@ -251,13 +251,14 @@ Admin store `POST ad/v1/sso-clients` 201 (secret once):
 
 ## Admin setup checklist (for the sample)
 
-1. Create SSO client; save `client_id` and plaintext `client_secret` once.
-2. Set `redirect_uris` to include the sample callback URL (exact string).
-3. Set `start_url` to the sample start URL when using portal mode `all_customers`.
-4. Enable the client (`is_enabled`).
-5. Copy values into `samples/sso/.env` from `.env.example`.
+The sample guide (`samples/sso/README.md`) prints callback and start URLs for the host that is serving it. Do not write a Sysref API host or a portal host into that guide or into PHP. Those hosts belong in `samples/sso/.env`.
 
-Loopback `http://127.0.0.1` / `http://localhost` redirect URIs are allowed; non-loopback must be `https`.
+1. In `.env`, set `SYSREF_API_BASE_URL_STAGING` and `CUSTOMER_PORTAL_SSO_URL_STAGING`, and/or the `PRODUCTION` pair. Key names are in `.env.example`.
+2. In Sysref admin, create the SSO client. Set the redirect URI to this sample's `callback.php`. Set `start_url` to `start.php?env=staging` or `start.php?env=production`. You choose that word. Sysref has not created `client_id` yet, so the start URL cannot contain a client id.
+3. Save. Copy `client_id` and the plaintext `client_secret` (shown once). Enable the client when login should work. Portal mode `all_customers` requires the start URL from step 2.
+4. In the sample admin, add a row with that same `staging` or `production`, the `client_id`, the secret, and the same callback URL. Leave the API and portal fields blank so the row uses the `.env` pair for that environment.
+
+http redirect URIs are allowed only for a loopback host. Every other redirect URI must be https.
 
 ## Not supported
 
