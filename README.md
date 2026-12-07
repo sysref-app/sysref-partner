@@ -23,7 +23,8 @@ php -S 127.0.0.1:8090 -t public router.php
 | `http://127.0.0.1:8090/docs/?format=json` | Same doc as agent JSON envelope |
 | `http://127.0.0.1:8090/docs/?format=md` | Raw Markdown |
 | `http://127.0.0.1:8090/docs/sso` | SSO guide |
-| `http://127.0.0.1:8090/samples/sso/view` | SSO sample PHP source browser |
+| `http://127.0.0.1:8090/samples/sso/view` | SSO sample README (rendered) + PHP source browser |
+| `http://127.0.0.1:8090/samples/sso/view/README.md` | SSO sample README only |
 | `http://127.0.0.1:8090/samples/sso/start.php` | SSO sample `start_url` |
 
 ## Layout

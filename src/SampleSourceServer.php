@@ -3,18 +3,20 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/AgentResponse.php';
+require_once __DIR__ . '/Markdown.php';
 
 /**
- * Serves sample PHP source as HTML or agent JSON (does not execute the files).
+ * Serves sample README (rendered) and PHP source as HTML or agent JSON.
  *
- * Paths (via router.php or samples/view.php):
- *   /samples/{id}/view              -> file index
+ * Paths (via router.php, public/index.php, or samples/view.php):
+ *   /samples/{id}/view              -> README.md (if present) + PHP file index
+ *   /samples/{id}/view/README.md    -> README.md only
  *   /samples/{id}/view/{rel}.php    -> one file as escaped source
  *   /samples/view.php?sample={id}&file={rel}
  *
- * Formats: default HTML; ?format=json or Accept: application/json.
+ * Formats: default HTML; ?format=json or Accept: application/json; ?format=md for README.
  *
- * Only *.php under samples/{id}/; blocks path escape and .env*.
+ * Allows README.md at sample root and *.php under samples/{id}/; blocks path escape and .env*.
  */
 final class SampleSourceServer
 {
@@ -55,6 +57,7 @@ final class SampleSourceServer
         }
 
         $files = $this->listPhpFiles($sampleRoot);
+        $readme = $this->readReadme($sampleRoot);
         $format = $this->resolveFormat();
 
         if (null === $relFile || '' === $relFile) {
@@ -62,12 +65,32 @@ final class SampleSourceServer
                 sampleId: $sampleId,
                 sampleRel: $sampleRel,
                 files: $files,
+                readme: $readme,
                 format: $format,
             );
         }
 
         $relFile = str_replace('\\', '/', $relFile);
         $relFile = ltrim($relFile, '/');
+
+        if ('readme.md' === strtolower($relFile)) {
+            if (null === $readme) {
+                \AgentResponse::fail(
+                    step: 'sample_source',
+                    code: 'file_not_found',
+                    message: 'No README.md in ' . $sampleRel,
+                    httpStatus: 404,
+                );
+            }
+            $this->emitReadme(
+                sampleId: $sampleId,
+                sampleRel: $sampleRel,
+                files: $files,
+                readme: $readme,
+                format: $format,
+            );
+        }
+
         if (! preg_match('/^[a-z0-9][a-z0-9_\/.-]*\.php$/i', $relFile)
             || str_contains($relFile, '..')
             || preg_match('#(^|/)\.env#i', $relFile)
@@ -75,7 +98,7 @@ final class SampleSourceServer
             \AgentResponse::fail(
                 step: 'sample_source',
                 code: 'invalid_file',
-                message: 'file must be a .php path under the sample',
+                message: 'file must be README.md or a .php path under the sample',
                 httpStatus: 400,
             );
         }
@@ -163,6 +186,24 @@ final class SampleSourceServer
         return $files;
     }
 
+    private function readReadme(string $sampleRoot): ?string
+    {
+        $abs = $sampleRoot . '/README.md';
+        $realRoot = realpath($sampleRoot);
+        $realFile = realpath($abs);
+        if (false === $realRoot || false === $realFile
+            || $realFile !== $realRoot . DIRECTORY_SEPARATOR . 'README.md'
+            || ! is_file($realFile)
+            || ! is_readable($realFile)
+        ) {
+            return null;
+        }
+
+        $markdown = file_get_contents($realFile);
+
+        return false === $markdown ? null : $markdown;
+    }
+
     /**
      * @param  list<string>  $files
      */
@@ -170,8 +211,24 @@ final class SampleSourceServer
         string $sampleId,
         string $sampleRel,
         array $files,
+        ?string $readme,
         string $format,
     ): never {
+        if ('md' === $format) {
+            if (null === $readme) {
+                \AgentResponse::fail(
+                    step: 'sample_source',
+                    code: 'file_not_found',
+                    message: 'No README.md in ' . $sampleRel,
+                    httpStatus: 404,
+                );
+            }
+            header('Content-Type: text/markdown; charset=utf-8');
+            header('X-Content-Type-Options: nosniff');
+            echo $readme;
+            exit;
+        }
+
         if ('json' === $format) {
             \AgentResponse::ok(
                 step: 'sample_source',
@@ -181,11 +238,13 @@ final class SampleSourceServer
                     'files' => $files,
                     'file' => null,
                     'source' => null,
+                    'readme' => $readme,
+                    'readme_html' => null === $readme ? null : \Markdown::toHtml($readme),
                 ],
             );
         }
 
-        $safeTitle = htmlspecialchars('Sample source: ' . $sampleId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $safeTitle = htmlspecialchars('Sample: ' . $sampleId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $links = [];
         foreach ($files as $file) {
             $href = '/samples/' . rawurlencode($sampleId) . '/view/' . $this->encodeRelPath($file);
@@ -194,18 +253,71 @@ final class SampleSourceServer
                 . '</a></li>';
         }
 
+        $readmeHtml = '';
+        if (null !== $readme) {
+            $readmeHtml = \Markdown::toHtml($readme);
+        }
+
         header('Content-Type: text/html; charset=utf-8');
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>' . $safeTitle . '</title>'
             . '<link rel="stylesheet" href="/assets/style.css">'
             . '</head><body><main class="doc">'
-            . $this->navHtml(sampleId: $sampleId, relFile: null)
-            . '<h1>' . $safeTitle . '</h1>'
-            . '<p>PHP sources under <code>'
+            . $this->navHtml(sampleId: $sampleId, relFile: null, hasReadme: null !== $readme)
+            . $readmeHtml
+            . '<h2>PHP sources</h2>'
+            . '<p>Read-only files under <code>'
             . htmlspecialchars($sampleRel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-            . '/</code> (read-only; not executed).</p>'
+            . '/</code> (not executed).</p>'
             . '<ul>' . implode('', $links) . '</ul>'
+            . '</main></body></html>';
+        exit;
+    }
+
+    /**
+     * @param  list<string>  $files
+     */
+    private function emitReadme(
+        string $sampleId,
+        string $sampleRel,
+        array $files,
+        string $readme,
+        string $format,
+    ): never {
+        if ('md' === $format) {
+            header('Content-Type: text/markdown; charset=utf-8');
+            header('X-Content-Type-Options: nosniff');
+            echo $readme;
+            exit;
+        }
+
+        if ('json' === $format) {
+            \AgentResponse::ok(
+                step: 'sample_source',
+                data: [
+                    'sample' => $sampleId,
+                    'path' => $sampleRel,
+                    'files' => $files,
+                    'file' => 'README.md',
+                    'source' => null,
+                    'readme' => $readme,
+                    'readme_html' => \Markdown::toHtml($readme),
+                ],
+            );
+        }
+
+        $title = $sampleRel . '/README.md';
+        $safeTitle = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<title>' . $safeTitle . '</title>'
+            . '<link rel="stylesheet" href="/assets/style.css">'
+            . '</head><body><main class="doc">'
+            . $this->navHtml(sampleId: $sampleId, relFile: 'README.md', hasReadme: true)
+            . \Markdown::toHtml($readme)
             . '</main></body></html>';
         exit;
     }
@@ -230,6 +342,8 @@ final class SampleSourceServer
                     'files' => $files,
                     'file' => $relFile,
                     'source' => $source,
+                    'readme' => null,
+                    'readme_html' => null,
                 ],
             );
         }
@@ -245,14 +359,14 @@ final class SampleSourceServer
             . '<title>' . $safeTitle . '</title>'
             . '<link rel="stylesheet" href="/assets/style.css">'
             . '</head><body><main class="doc">'
-            . $this->navHtml(sampleId: $sampleId, relFile: $relFile)
+            . $this->navHtml(sampleId: $sampleId, relFile: $relFile, hasReadme: true)
             . '<h1><code>' . $safeTitle . '</code></h1>'
             . '<pre><code class="language-php">' . $safeSource . '</code></pre>'
             . '</main></body></html>';
         exit;
     }
 
-    private function navHtml(string $sampleId, ?string $relFile): string
+    private function navHtml(string $sampleId, ?string $relFile, bool $hasReadme): string
     {
         $indexHref = '/samples/' . rawurlencode($sampleId) . '/view';
         $jsonHref = $indexHref
@@ -263,8 +377,15 @@ final class SampleSourceServer
         $html = '<nav class="doc-nav"><a href="/docs/">Partner docs</a>'
             . ' · <a href="' . htmlspecialchars($docHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
             . htmlspecialchars($sampleId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>'
-            . ' · <a href="' . htmlspecialchars($indexHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">sample files</a>'
-            . ' · <a href="' . htmlspecialchars($jsonHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">json</a>';
+            . ' · <a href="' . htmlspecialchars($indexHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">sample</a>';
+
+        if ($hasReadme) {
+            $readmeHref = $indexHref . '/README.md';
+            $html .= ' · <a href="' . htmlspecialchars($readmeHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '">README</a>';
+        }
+
+        $html .= ' · <a href="' . htmlspecialchars($jsonHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">json</a>';
 
         if (null !== $relFile) {
             $html .= ' · <code>'
@@ -291,7 +412,7 @@ final class SampleSourceServer
         $format = $_GET['format'] ?? null;
         if (is_string($format)) {
             $format = strtolower($format);
-            if (in_array($format, ['json', 'html'], true)) {
+            if (in_array($format, ['json', 'md', 'html'], true)) {
                 return $format;
             }
         }

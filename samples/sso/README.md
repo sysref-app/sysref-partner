@@ -15,7 +15,8 @@ Doc: `docs/sso.md` (portal handoff path `/sso/authorize`; set `CUSTOMER_PORTAL_S
 | `storage/sso.sqlite` | no | client registry (created on first use, gitignored) |
 | `.env`, `.env.admin` | no | defaults + admin password (gitignored) |
 
-Read-only source (dev router only): `/samples/sso/view`.
+Rendered README + PHP source browser: `/samples/sso/view`  
+(README only: `/samples/sso/view/README.md`).
 
 ## Sysref admin portal: URLs to register
 
