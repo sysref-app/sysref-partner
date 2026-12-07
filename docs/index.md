@@ -6,7 +6,7 @@ Agent-oriented index. Prefer this file for discovery; each topic doc uses stable
 
 | id | path | summary |
 | --- | --- | --- |
-| `customer-sso` | [customer-sso.md](./customer-sso.md) | Customer SSO relying-party login (PKCE S256 + client secret); sample under `samples/customer-sso/` |
+| `customer-sso` | [customer-sso.md](./customer-sso.md) | Customer SSO relying-party login (PKCE S256 + client secret); multi-target sample (`local` / `staging` / `production`) under `samples/customer-sso/` |
 
 ## Conventions
 
