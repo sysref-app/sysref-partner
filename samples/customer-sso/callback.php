@@ -7,9 +7,10 @@ declare(strict_types=1);
  *
  * Validates state, exchanges code for token, fetches userinfo.
  * Always returns the agent JSON envelope (step: `callback`).
+ * Target is recovered from the RP session only (never from query).
  *
  * data keys on success:
- *   state_ok, token { access_token, token_type, expires_in },
+ *   target, state_ok, token { access_token, token_type, expires_in },
  *   userinfo { sub, email, first_name, last_name, org_id },
  *   raw { token_http_status, userinfo_http_status }
  */
@@ -18,22 +19,8 @@ require_once __DIR__ . '/config.php';
 
 $step = 'callback';
 
-try {
-    $cfg = customer_sso_config();
-} catch (Throwable $e) {
-    AgentResponse::fail(
-        step: $step,
-        code: 'config_error',
-        message: $e->getMessage(),
-        httpStatus: 500,
-    );
-}
-
-customer_sso_boot_session($cfg['session_name']);
-
 $code = $_GET['code'] ?? null;
 $state = $_GET['state'] ?? null;
-$session = $_SESSION['customer_sso'] ?? null;
 
 if (! is_string($code) || '' === $code) {
     AgentResponse::fail(
@@ -53,9 +40,8 @@ if (! is_string($state) || '' === $state) {
     );
 }
 
-if (! is_array($session)
-    || ! isset($session['state'], $session['code_verifier'], $session['redirect_uri'])
-) {
+$session = customer_sso_find_start_session($state);
+if (null === $session) {
     AgentResponse::fail(
         step: $step,
         code: 'missing_session',
@@ -64,14 +50,36 @@ if (! is_array($session)
     );
 }
 
-if (! hash_equals((string) $session['state'], $state)) {
+$target = $session['target'];
+$createdAt = $session['created_at'];
+
+if (time() - $createdAt > CUSTOMER_SSO_SESSION_TTL_SECONDS) {
     AgentResponse::fail(
         step: $step,
-        code: 'state_mismatch',
-        message: 'state does not match RP session',
+        code: 'session_expired',
+        message: 'Start session expired; open start_url again',
         httpStatus: 400,
+        data: ['target' => $target],
     );
 }
+
+try {
+    $cfg = customer_sso_config($target);
+} catch (Throwable $e) {
+    customer_sso_fail_config($step, $e);
+}
+
+if (! hash_equals($cfg['client_id'], (string) $session['client_id'])) {
+    AgentResponse::fail(
+        step: $step,
+        code: 'client_id_drift',
+        message: 'SSO client_id changed since start; open start_url again',
+        httpStatus: 400,
+        data: ['target' => $target],
+    );
+}
+
+customer_sso_boot_session($cfg['session_name']);
 
 $tokenUrl = $cfg['api_base_url'] . '/oauth/customer-sso/token';
 $userinfoUrl = $cfg['api_base_url'] . '/oauth/customer-sso/userinfo';
@@ -98,6 +106,7 @@ try {
         code: 'token_request_failed',
         message: $e->getMessage(),
         httpStatus: 502,
+        data: ['target' => $target],
     );
 }
 
@@ -109,6 +118,7 @@ if (200 !== $tokenRes['status'] || ! is_string($accessToken) || '' === $accessTo
         ok: false,
         step: $step,
         data: [
+            'target' => $target,
             'raw' => [
                 'token_http_status' => $tokenRes['status'],
                 'token_body' => $tokenJson ?? $tokenRes['body'],
@@ -137,6 +147,7 @@ try {
         code: 'userinfo_request_failed',
         message: $e->getMessage(),
         httpStatus: 502,
+        data: ['target' => $target],
     );
 }
 
@@ -146,6 +157,7 @@ if (200 !== $userinfoRes['status'] || null === $userinfoJson) {
         ok: false,
         step: $step,
         data: [
+            'target' => $target,
             'raw' => [
                 'token_http_status' => $tokenRes['status'],
                 'userinfo_http_status' => $userinfoRes['status'],
@@ -165,6 +177,7 @@ unset($_SESSION['customer_sso']);
 AgentResponse::ok(
     step: $step,
     data: [
+        'target' => $target,
         'state_ok' => true,
         'token' => [
             'access_token' => $accessToken,
@@ -184,3 +197,77 @@ AgentResponse::ok(
         ],
     ],
 );
+
+/**
+ * Locate the start session whose stored state matches the callback state.
+ *
+ * Walks per-target cookie names so concurrent tabs do not bind the wrong pack.
+ *
+ * @return array{
+ *     target: string,
+ *     state: string,
+ *     code_verifier: string,
+ *     redirect_uri: string,
+ *     client_id: string,
+ *     created_at: int
+ * }|null
+ */
+function customer_sso_find_start_session(string $expectedState): ?array
+{
+    $sessionBase = Env::get('SSO_SESSION_NAME', 'sysref_partner_customer_sso')
+        ?? 'sysref_partner_customer_sso';
+
+    foreach (customer_sso_targets() as $target) {
+        if ('production' === $target && ! customer_sso_allow_production()) {
+            continue;
+        }
+
+        $cookieName = $sessionBase . '_' . $target;
+        if (! isset($_COOKIE[$cookieName])) {
+            continue;
+        }
+
+        if (PHP_SESSION_ACTIVE === session_status()) {
+            session_write_close();
+        }
+
+        session_name($cookieName);
+        session_start([
+            'cookie_httponly' => true,
+            'cookie_samesite' => 'Lax',
+            'use_strict_mode' => true,
+        ]);
+
+        $raw = $_SESSION['customer_sso'] ?? null;
+        if (! is_array($raw)
+            || ! isset(
+                $raw['target'],
+                $raw['state'],
+                $raw['code_verifier'],
+                $raw['redirect_uri'],
+                $raw['client_id'],
+                $raw['created_at'],
+            )
+            || ! is_string($raw['target'])
+            || ! is_string($raw['state'])
+            || ! is_string($raw['code_verifier'])
+            || ! is_string($raw['redirect_uri'])
+            || ! is_string($raw['client_id'])
+            || ! hash_equals($raw['state'], $expectedState)
+        ) {
+            session_write_close();
+            continue;
+        }
+
+        return [
+            'target' => $raw['target'],
+            'state' => $raw['state'],
+            'code_verifier' => $raw['code_verifier'],
+            'redirect_uri' => $raw['redirect_uri'],
+            'client_id' => $raw['client_id'],
+            'created_at' => (int) $raw['created_at'],
+        ];
+    }
+
+    return null;
+}

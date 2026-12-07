@@ -55,16 +55,20 @@ final class AgentResponse
         );
     }
 
+    /**
+     * @param  array<string, mixed>|null  $data
+     */
     public static function fail(
         string $step,
         string $code,
         string $message,
         int $httpStatus = 400,
+        ?array $data = null,
     ): never {
         self::emit(
             ok: false,
             step: $step,
-            data: null,
+            data: $data,
             error: [
                 'code' => $code,
                 'message' => $message,
