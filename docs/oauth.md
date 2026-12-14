@@ -176,7 +176,17 @@ Buyer, line items, payments, remarks, and UTM data are not returned.
 
 ### Lead fields
 
-`id`, `org_id`, `market_id`, `event_id`, `lead_status_id`, `sales_rep_id`, `first_name`, `last_name`, `email`, `phone`, `ads_source`, `created_at`, `updated_at`.
+| field | json |
+| --- | --- |
+| `id`, `org_id` | uuid |
+| `market_id`, `event_id`, `sales_rep_id` | uuid or null |
+| `lead_status_id` | integer or null: `1` New, `2` Contacted, `3` Converted, `4` Lost, `5` Unqualified, `6` Qualified, `7` Follow-up |
+| `first_name` | string |
+| `last_name` | string or null |
+| `email` | string or null, stored in lower case |
+| `phone` | digits or null. Every non-digit is removed on save, including a leading `+`. The stored value is not E.164 |
+| `ads_source` | string or null |
+| `created_at`, `updated_at` | timestamps |
 
 `buyer_identity_id`, form id, remarks, and IP are not returned.
 
@@ -307,12 +317,12 @@ Show lead `GET /ext/v1/leads/{leadId}` 200:
     "org_id": "0191356e-1dff-73af-a4f8-b8a6a26f5a87",
     "market_id": "01966066-0758-7204-b884-9b50cf3aef3b",
     "event_id": "019bb0e2-787c-723d-b92d-3f01f752d73b",
-    "lead_status_id": 10,
+    "lead_status_id": 1,
     "sales_rep_id": "019aa001-2222-7333-8444-bbbbbbbbbbbb",
     "first_name": "Ada",
     "last_name": "Lovelace",
     "email": "ada@example.com",
-    "phone": "+60000000000",
+    "phone": "0123456789",
     "ads_source": null,
     "created_at": "2026-12-02T01:00:00.000000Z",
     "updated_at": "2026-12-02T01:00:00.000000Z"
