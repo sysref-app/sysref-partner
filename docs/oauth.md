@@ -67,7 +67,7 @@ sequenceDiagram
     participant App as External service
 
     Admin->>API: POST ad/v1/oauth-clients name and scopes
-    Note over Admin,API: client is enabled; secret shown once
+    Note over Admin,API: client is enabled and the secret is shown once
     API-->>Admin: client_id and client_secret
 
     App->>API: POST oauth/v1/token Basic and grant_type client_credentials
