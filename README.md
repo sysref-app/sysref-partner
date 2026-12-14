@@ -25,6 +25,7 @@ php -S localhost:8090 -t public router.php
 | `/docs/?format=json` | Same doc as agent JSON envelope |
 | `/docs/?format=md` | Raw Markdown |
 | `/docs/sso` | SSO guide |
+| `/docs/oauth` | OAuth machine-client guide |
 | `/samples/sso/view` | SSO sample README (rendered) + PHP source browser |
 | `/samples/sso/view/README.md` | SSO sample README only |
 | `/samples/sso/start.php?env=staging` | SSO sample start for the staging row |
