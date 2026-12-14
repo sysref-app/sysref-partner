@@ -322,7 +322,7 @@ Show lead `GET /ext/v1/leads/{leadId}` 200:
     "first_name": "Ada",
     "last_name": "Lovelace",
     "email": "ada@example.com",
-    "phone": "0123456789",
+    "phone": "60123456789",
     "ads_source": null,
     "created_at": "2026-12-02T01:00:00.000000Z",
     "updated_at": "2026-12-02T01:00:00.000000Z"
