@@ -228,14 +228,14 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
 <body>
 <h1>SSO sample admin</h1>
 
-<?php if (null !== $flashOk): ?>
+<?php if (null !== $flashOk) { ?>
 <p class="ok"><?= admin_e($flashOk) ?></p>
-<?php endif; ?>
-<?php foreach ($flashErrors as $flashError): ?>
+<?php } ?>
+<?php foreach ($flashErrors as $flashError) { ?>
 <p class="err"><?= admin_e($flashError) ?></p>
-<?php endforeach; ?>
+<?php } ?>
 
-<?php if (! $isAdmin): ?>
+<?php if (! $isAdmin) { ?>
 <form method="post">
     <input type="hidden" name="csrf" value="<?= $csrf ?>">
     <input type="hidden" name="action" value="login">
@@ -243,7 +243,7 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
     <input type="password" id="password" name="password" autocomplete="current-password" required>
     <p><button type="submit">Log in</button></p>
 </form>
-<?php else: ?>
+<?php } else { ?>
 <form method="post">
     <input type="hidden" name="csrf" value="<?= $csrf ?>">
     <input type="hidden" name="action" value="logout">
@@ -251,15 +251,15 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
 </form>
 
 <h2>Clients</h2>
-<?php if ([] === $clients): ?>
+<?php if ([] === $clients) { ?>
 <p>No clients yet.</p>
-<?php else: ?>
+<?php } else { ?>
 <table>
 <thead>
 <tr><th>Label</th><th>env</th><th>client_id</th><th>redirect_uri</th><th>API base</th><th>Portal SSO</th><th>Added (UTC)</th><th>Start link</th><th></th></tr>
 </thead>
 <tbody>
-<?php foreach ($clients as $client): ?>
+<?php foreach ($clients as $client) { ?>
 <?php
     $rowEnv = strtolower(trim((string) ($client['env'] ?? '')));
     $rowEnvOk = in_array($rowEnv, sso_envs(), true);
@@ -268,7 +268,7 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
         : '';
     $apiHint = $rowEnvOk ? sso_api_env_key($rowEnv) : '';
     $portalHint = $rowEnvOk ? sso_portal_env_key($rowEnv) : '';
-?>
+    ?>
 <tr>
     <td><?= admin_e($client['label']) ?></td>
     <td><?= $rowEnvOk ? admin_e($rowEnv) : '<span class="err">missing — delete and add again</span>' ?></td>
@@ -277,7 +277,7 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
     <td><?= admin_e($client['api_base_url'] ?? ($rowEnvOk ? '(.env ' . $apiHint . ')' : '')) ?></td>
     <td><?= admin_e($client['portal_sso_url'] ?? ($rowEnvOk ? '(.env ' . $portalHint . ')' : '')) ?></td>
     <td><?= admin_e($client['created_at']) ?></td>
-    <td><?php if ('' !== $startLink): ?><a href="<?= admin_e($startLink) ?>">start</a><?php endif; ?></td>
+    <td><?php if ('' !== $startLink) { ?><a href="<?= admin_e($startLink) ?>">start</a><?php } ?></td>
     <td>
         <form method="post">
             <input type="hidden" name="csrf" value="<?= $csrf ?>">
@@ -287,10 +287,10 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
         </form>
     </td>
 </tr>
-<?php endforeach; ?>
+<?php } ?>
 </tbody>
 </table>
-<?php endif; ?>
+<?php } ?>
 
 <h2>Add client</h2>
 <form method="post" autocomplete="off">
@@ -306,9 +306,9 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
         <option value="production">production</option>
     </select>
     <p class="hint">Same word as <code>?env=</code> on the Sysref start URL. You choose it before Sysref creates a client id. One row per environment. Blank API and portal fields read <code>SYSREF_API_BASE_URL_STAGING</code> or <code>SYSREF_API_BASE_URL_PRODUCTION</code> (and the matching <code>CUSTOMER_PORTAL_SSO_URL_*</code> keys) from <code>.env</code>.</p>
-    <?php if (null !== $rpBase): ?>
+    <?php if (null !== $rpBase) { ?>
     <p class="hint">The Sysref start URL for this host is <code><?= admin_e($rpBase) ?>/start.php?env=staging</code> or <code><?= admin_e($rpBase) ?>/start.php?env=production</code>. Save that URL in Sysref before you add the row. It does not contain a client id.</p>
-    <?php endif; ?>
+    <?php } ?>
 
     <label for="client_id">client_id</label>
     <input type="text" id="client_id" name="client_id" maxlength="128" required>
@@ -327,6 +327,6 @@ input[type=text], input[type=password], select { width: 100%; max-width: 40rem; 
 
     <p><button type="submit">Add client</button></p>
 </form>
-<?php endif; ?>
+<?php } ?>
 </body>
 </html>
