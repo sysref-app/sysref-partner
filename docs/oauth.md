@@ -15,17 +15,6 @@ This is not [SSO](./sso.md). SSO logs a Customer in. OAuth does not.
 | `app` | third-party service that holds the secret and calls the API (for example n8n) |
 | `api` | Sysref API |
 
-## Hosts
-
-Paths below are on the Sysref API prefix and include `/api`.
-
-| environment | API base |
-| --- | --- |
-| staging | `https://staging.v3api.vilor.com/api` |
-| production | `https://v3api.vilor.com/api` |
-
-Admin page: **Services → OAuth Clients** (`/services/oauth-clients`). Staging: `https://staging.v3admin.vilor.com/services/oauth-clients`.
-
 ## Endpoints (API)
 
 | step | method | path | auth |
