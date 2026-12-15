@@ -246,7 +246,7 @@ List `GET /ext/v1/orders` 200 (one page; events and leads use the same page keys
   "last_page": 3,
   "per_page": 15,
   "total": 40,
-  "next_page_url": "https://staging.v3api.vilor.com/api/ext/v1/orders?page=2"
+  "next_page_url": "/ext/v1/orders?page=2"
 }
 ```
 
@@ -361,7 +361,7 @@ In n8n, create a credential of type **OAuth2 API**.
 | Field | Value |
 | --- | --- |
 | Grant Type | `Client Credentials` |
-| Access Token URL | staging `https://staging.v3api.vilor.com/api/oauth/v1/token`; production `https://v3api.vilor.com/api/oauth/v1/token` |
+| Access Token URL | API prefix plus `/oauth/v1/token` |
 | Client ID | client id from step 1 |
 | Client Secret | client secret from step 1 |
 | Scope | optional; `order_r` or a space-separated list; blank for every scope on the client |
@@ -376,20 +376,18 @@ Add an **HTTP Request** node.
 | Field | Value |
 | --- | --- |
 | Method | `GET` |
-| URL | a URL from the list below |
+| URL | API prefix plus a path from the list below |
 | Authentication | `Generic Credential Type` |
 | Generic Auth Type | `OAuth2 API`, then the credential from step 2 |
 
-| Description | Staging URL |
+| Description | Path |
 | --- | --- |
-| List events | `https://staging.v3api.vilor.com/api/ext/v1/events` |
-| Show event | `https://staging.v3api.vilor.com/api/ext/v1/events/{id}` |
-| List orders | `https://staging.v3api.vilor.com/api/ext/v1/orders` |
-| Show order | `https://staging.v3api.vilor.com/api/ext/v1/orders/{id}` |
-| List leads | `https://staging.v3api.vilor.com/api/ext/v1/leads` |
-| Show lead | `https://staging.v3api.vilor.com/api/ext/v1/leads/{leadId}` |
-
-Production uses the same paths on `https://v3api.vilor.com`.
+| List events | `/ext/v1/events` |
+| Show event | `/ext/v1/events/{id}` |
+| List orders | `/ext/v1/orders` |
+| Show order | `/ext/v1/orders/{id}` |
+| List leads | `/ext/v1/leads` |
+| Show lead | `/ext/v1/leads/{leadId}` |
 
 There is no separate token node. The first run asks for a token with the credential and sends `Authorization: Bearer …`. A 401 makes n8n fetch a new token and retry.
 
