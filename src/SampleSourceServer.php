@@ -193,7 +193,7 @@ final class SampleSourceServer
         $realRoot = realpath($sampleRoot);
         $realFile = realpath($abs);
         if (false === $realRoot || false === $realFile
-            || $realFile !== $realRoot . DIRECTORY_SEPARATOR . 'README.md'
+            || $realRoot . DIRECTORY_SEPARATOR . 'README.md' !== $realFile
             || ! is_file($realFile)
             || ! is_readable($realFile)
         ) {
